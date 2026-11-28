@@ -172,6 +172,58 @@ h2.unit {
 }
 .lesson-meta { margin-left: auto; color: var(--muted); font-size: 0.9rem; white-space: nowrap; }
 
+/* Ecrã inicial: uma ação principal, unidades recolhidas, ferramentas do perfil no fim */
+.btn.next-lesson {
+  display: block;
+  width: 100%;
+  min-height: 56px;
+  margin: 0 0 var(--s4);
+  text-align: left;
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+.unit-box { border-bottom: 1px solid var(--line); }
+.unit-box > summary {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s3);
+  min-height: 56px;
+  padding: var(--s3) var(--s2);
+  cursor: pointer;
+  list-style: none;
+  font-weight: 600;
+}
+.unit-box > summary::-webkit-details-marker { display: none; }
+.unit-box > summary::before {
+  content: '';
+  flex: none;
+  width: 0.5em;
+  height: 0.5em;
+  border-right: 2px solid var(--muted);
+  border-bottom: 2px solid var(--muted);
+  transform: translateY(-0.15em) rotate(-45deg);
+  transition: transform 0.15s ease-out;
+}
+.unit-box[open] > summary::before { transform: translateY(-0.3em) rotate(45deg); }
+.unit-box > summary:hover { background: var(--card); }
+.unit-title { flex: 1; min-width: 0; text-wrap: pretty; }
+.unit-meta { color: var(--muted); font-size: 0.9rem; font-weight: 400; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.unit-box .lesson-row { padding-left: var(--s5); }
+.unit-box .lesson-row:last-child { border-bottom: none; }
+.profile-tools { margin-top: var(--s6); color: var(--muted); }
+.profile-tools > summary {
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.profile-tools .btn.small { margin-top: var(--s2); }
+@media (prefers-reduced-motion: reduce) {
+  .unit-box > summary::before { transition: none; }
+}
+
 /* Progresso: fio fino */
 .progress {
   height: 6px;
@@ -343,6 +395,7 @@ h2.unit {
 .comp-row {
   display: flex;
   justify-content: space-between;
+  align-items: flex-start;
   gap: var(--s3);
   padding: var(--s3) 0;
   border-bottom: 1px solid var(--line);

@@ -244,7 +244,9 @@ const Placement = (() => {
     const screen = screenEl();
     screen.innerHTML = '';
     const wrap = el('section');
-    wrap.appendChild(el('h1', '', 'O meu percurso'));
+    const back = el('button', 'btn back', '← Início');
+    back.onclick = ctx.onHome;
+    wrap.append(back, el('h1', '', 'O meu percurso'));
     if (notice) wrap.appendChild(el('p', 'notice', notice));
 
     const langs = el('div', 'lang-cards');
@@ -273,17 +275,20 @@ const Placement = (() => {
     wrap.appendChild(el('h2', 'unit', 'Recomendado agora'));
     const recs = recommendations(lang, rows);
     if (!recs.length) wrap.appendChild(el('p', 'muted', 'Faz o diagnóstico para receberes recomendações.'));
-    recs.forEach(({ row, lessons }) => {
+    // Uma lição por recomendação (a primeira por fazer), e só a primeira recomendação é ação principal.
+    recs.forEach(({ row, lessons }, k) => {
       const card = el('div', 'card');
       card.appendChild(el('p', '', `${row.competency.label}: ${STATUS[row.status].label.toLowerCase()}`));
       card.appendChild(el('p', 'muted small', MESSAGES[row.status]));
       if (lessons.length) {
-        lessons.forEach((lesson) => {
-          const done = Progress.isDone(lesson.id);
-          const b = el('button', done ? 'btn' : 'btn primary', `${done ? 'Rever' : 'Praticar'}: ${lesson.title}`);
-          b.onclick = () => ctx.onStartLesson(lesson);
-          card.appendChild(b);
-        });
+        const lesson = lessons.find((l) => !Progress.isDone(l.id)) || lessons[0];
+        const done = Progress.isDone(lesson.id);
+        const b = el('button', k === 0 && !done ? 'btn primary' : 'btn', `${done ? 'Rever' : 'Praticar'}: ${lesson.title}`);
+        b.onclick = () => ctx.onStartLesson(lesson);
+        card.appendChild(b);
+        if (lessons.length > 1) {
+          card.appendChild(el('p', 'muted small', `Há mais ${lessons.length - 1} ${lessons.length - 1 === 1 ? 'lição' : 'lições'} desta área na lista de lições.`));
+        }
       } else {
         card.appendChild(el('p', 'muted small', 'Ainda não há exercícios desta área neste idioma.'));
       }

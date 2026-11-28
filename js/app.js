@@ -228,6 +228,25 @@
     card.appendChild(review);
     wrap.appendChild(card);
 
+    const validated = courseValidated(lang);
+    const units = course().units;
+    // Próxima lição: a primeira ainda não concluída, pela ordem do curso.
+    const nextLesson = lessons.find((l) => !Progress.isDone(l.id) && l.exercises && l.exercises.length);
+    const currentUnit = nextLesson ? units.find((u) => u.lessons.includes(nextLesson)) : null;
+
+    if (!validated) {
+      wrap.appendChild(
+        el('p', 'notice', 'As lições deste idioma estão em validação e ficam ativas depois de uma pessoa qualificada as aprovar.')
+      );
+    } else if (nextLesson) {
+      // Uma só ação principal: continuar onde o aluno está.
+      const go = el('button', 'btn primary next-lesson', `${doneCount ? 'Continuar' : 'Começar'}: ${nextLesson.title}`);
+      go.onclick = () => runLesson(nextLesson);
+      wrap.appendChild(go);
+    } else {
+      wrap.appendChild(el('p', 'muted', 'Concluíste todas as lições deste curso. Podes rever qualquer uma abaixo.'));
+    }
+
     const plan = el('button', 'lesson-row');
     plan.innerHTML = `
       <span class="lesson-icon" aria-hidden="true">🧭</span>
@@ -235,39 +254,52 @@
     plan.onclick = () => Placement.open({ onStartLesson: runLesson, onHome: home });
     wrap.appendChild(plan);
 
-    if (!courseValidated(lang)) {
-      wrap.appendChild(
-        el('p', 'notice', 'As lições deste idioma estão em validação e ficam ativas depois de uma pessoa qualificada as aprovar.')
-      );
-    }
-    if (courseValidated(lang)) course().units.forEach((unit) => {
-      wrap.appendChild(el('h2', 'unit', unit.title));
-      unit.lessons.forEach((lesson) => {
-        const row = el('button', 'lesson-row');
-        const done = Progress.isDone(lesson.id);
-        const pct = done ? Math.round(Progress.data.completed[lesson.id] * 100) + '%' : '';
-        row.setAttribute('aria-label', `${lesson.title}${done ? ', concluída, ' + pct : ''}`);
-        row.innerHTML = `
-          <span class="lesson-icon" aria-hidden="true">${done ? '✅' : '📘'}</span>
-          <span>${lesson.title}</span>
-          <span class="lesson-meta">${pct}</span>`;
-        row.onclick = () => runLesson(lesson);
-        wrap.appendChild(row);
-      });
+    const scenarios = SCENARIOS[lang] || [];
+    scenarios.forEach((scenario) => {
+      const row = el('button', 'lesson-row');
+      row.innerHTML = `<span class="lesson-icon" aria-hidden="true">💬</span><span>Conversa: ${scenario.title}</span>`;
+      row.onclick = () => runConversation(scenario);
+      wrap.appendChild(row);
     });
 
-    const scenarios = SCENARIOS[lang] || [];
-    if (scenarios.length) {
-      wrap.appendChild(el('h2', 'unit', 'Conversa com avatar'));
-      scenarios.forEach((scenario) => {
-        const row = el('button', 'lesson-row');
-        row.innerHTML = `<span class="lesson-icon" aria-hidden="true">💬</span><span>${scenario.title}</span>`;
-        row.onclick = () => runConversation(scenario);
-        wrap.appendChild(row);
+    // Unidades: só a unidade atual vem aberta; as outras abrem-se a pedido, com o nível e o progresso à vista.
+    if (validated) {
+      wrap.appendChild(el('h2', 'unit', 'Lições'));
+      units.forEach((unit) => {
+        const total = unit.lessons.length;
+        const done = unit.lessons.filter((l) => Progress.isDone(l.id)).length;
+        const box = el('details', 'unit-box');
+        box.open = unit === currentUnit || (!currentUnit && unit === units[0]);
+        const summary = el('summary');
+        summary.append(
+          el('span', 'unit-title', unit.title),
+          el('span', 'unit-meta', `${unit.level ? unit.level + ' · ' : ''}${done}/${total}`)
+        );
+        box.appendChild(summary);
+        unit.lessons.forEach((lesson) => {
+          const row = el('button', 'lesson-row');
+          const isDone = Progress.isDone(lesson.id);
+          const pct = isDone ? Math.round(Progress.data.completed[lesson.id] * 100) + '%' : '';
+          row.setAttribute('aria-label', `${lesson.title}${isDone ? ', concluída, ' + pct : ''}`);
+          row.innerHTML = `
+            <span class="lesson-icon" aria-hidden="true">${isDone ? '✅' : '📘'}</span>
+            <span>${lesson.title}</span>
+            <span class="lesson-meta">${pct}</span>`;
+          row.onclick = () => runLesson(lesson);
+          box.appendChild(row);
+        });
+        wrap.appendChild(box);
       });
     }
 
-    resetButton(wrap);
+    // Ações raras e destrutivas ficam recolhidas, longe das lições.
+    const tools = el('details', 'profile-tools');
+    tools.appendChild(el('summary', '', 'Perfil e dados'));
+    tools.appendChild(
+      el('p', 'muted small', 'O progresso fica guardado só neste browser. Reiniciar apaga o progresso deste perfil.')
+    );
+    resetButton(tools);
+    wrap.appendChild(tools);
     screen.appendChild(wrap);
   }
 
