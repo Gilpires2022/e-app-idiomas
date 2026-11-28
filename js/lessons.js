@@ -18,7 +18,7 @@
 
 // Idiomas da app. "available: false" = ainda sem exercícios (aparece, mas não se pode escolher).
 const LANGUAGES = [
-  { code: 'en', name: 'Inglês', flag: 'GB', available: true },
+  { code: 'en', name: 'Inglês', flag: 'EN', available: true },
   { code: 'es', name: 'Espanhol', flag: 'ES', available: true },
   { code: 'fr', name: 'Francês', flag: 'FR', available: true },
 ];
@@ -61,7 +61,7 @@ function courseValidated(lang) {
 const COURSES = {
   en: {
     name: 'Inglês',
-    flag: 'GB',
+    flag: 'EN',
     lang: 'en',
     review: { status: 'por-validar', note: 'Escrito pelo assistente; ainda não revisto por uma pessoa qualificada.' },
     partner: { name: 'Emma', skin: '#f1c7a5', hair: '#6b4226' },
