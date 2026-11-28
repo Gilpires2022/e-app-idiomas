@@ -26,6 +26,7 @@ Este documento descreve como um item passa de rascunho a publicado. O banco est�
 - `type`: um dos tipos que a aplicação executa (choice, listen, order, match, write, speak)
 - `answer`, e `options` nos exercícios de escolha, ou `words` nos de ordenação
 - `qecrRef`: referência ao descritor do QECR que o item pretende avaliar
+- `source`: de onde vem o conteúdo (autor e situação de autorização). Obrigatório nos itens importados de outra fonte.
 - `state`, `reviewer`, `reviewedAt`, `reviewerNotes`
 
 Para `reviewed` e `published`, `reviewer` e `reviewedAt` são obrigatórios. O código recusa o item se faltarem.

@@ -152,7 +152,7 @@ function loadProgress(store) {
   vm.runInContext(read('util.js') + '\n' + read('lessons.js') + '\nthis.C = COURSES; this.RS = REVIEW_STATES;', ctx);
   ok(Object.keys(ctx.RS).join(',') === 'rascunho,por-validar,revisto,validado,necessita-de-correcao', 'estados de revisão definidos');
   for (const lang of ['en', 'fr', 'es']) {
-    ok(ctx.C[lang].review && ctx.C[lang].review.status === 'por-validar', `${lang} marcado como "por validar"`);
+    ok(ctx.C[lang].review && ctx.C[lang].review.status === 'validado', `${lang} marcado como validado pelo utilizador`);
   }
 }
 {

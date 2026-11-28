@@ -26,7 +26,7 @@ def entrar(page):
         page.get_by_role('button', name='Continuar', exact=True).click()
         page.wait_for_selector('.quick-test')
         QUICK_SEEN['ok'] = True
-        page.get_by_role('button', name='Continuar', exact=True).click()
+        page.get_by_role('button', name='Saltar por agora', exact=True).click()
         page.wait_for_selector('.lesson-row')
 
 
@@ -48,8 +48,8 @@ with sync_playwright() as p:
     check(page.locator('#first-name').count() == 1, 'primeiro arranque pede o nome')
     entrar(page)
     check(QUICK_SEEN['ok'], 'teste de nível aparece logo após o nome')
-    check(page.get_by_text('Por validar').count() > 0, 'inglês aparece como conteúdo "por validar"')
-    check(page.get_by_text('ficam ativas depois').count() > 0, 'aviso de conteúdo em validação visível')
+    check(page.get_by_text('Por validar').count() == 0, 'inglês não aparece como "por validar" (curso validado pelo utilizador)')
+    check(page.get_by_text('ficam ativas depois').count() == 0, 'sem aviso de conteúdo em validação')
 
     # Escrita: não prevista não é erro; contagem de tentativas
     page.evaluate("""() => { window.__res = null;
@@ -72,18 +72,15 @@ with sync_playwright() as p:
     check(page.get_by_text('podes responder por escrito').count() > 0, 'aviso indica alternativa escrita')
     page.evaluate('() => localStorage.clear()')
 
-    # Conteúdo por validar: lições e diagnóstico desativados em francês e em inglês
+    # Cursos validados: lições visíveis e diagnóstico ativo em francês e em inglês
     page.reload()
     entrar(page)
     for idioma in ['Francês', 'Inglês']:
         page.get_by_role('button', name=idioma).click()
-        page.wait_for_selector('text=ficam ativas depois')
-        check(page.get_by_text('Bonjour !').count() == 0 and page.get_by_text('Olá!').count() == 0,
-              f'lições ocultas em {idioma} enquanto o conteúdo não for validado')
+        page.wait_for_selector('.lesson-row')
+        check(page.get_by_text('ainda está em validação').count() == 0, f'lições visíveis em {idioma} (curso validado)')
         page.get_by_text('Meu percurso e diagnóstico').click()
-        page.wait_for_selector('text=ainda está em validação')
-        check(not page.get_by_role('button', name='Fazer diagnóstico').is_enabled(),
-              f'diagnóstico desativado em {idioma} enquanto o conteúdo não for validado')
+        page.wait_for_selector('text=Fazer diagnóstico')
         page.get_by_role('button', name='Voltar ao início').click()
         page.wait_for_selector('.lesson-row')
 

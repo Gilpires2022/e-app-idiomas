@@ -29,10 +29,11 @@ const REVIEW = { reviewer: 'Revisor identificado (teste)', reviewedAt: '2026-11-
 const publish = (item) => ({ ...clone(item), state: 'published', ...REVIEW });
 
 // 1. Itens iniciais
-check(real.items().every((i) => i.state === 'draft'), 'itens iniciais estão todos em rascunho');
+check(real.items().filter((i) => !i.id.includes('-nivelamento-')).every((i) => i.state === 'draft'), 'itens iniciais e adaptados continuam em rascunho');
+check(real.items().filter((i) => i.id.startsWith('en-nivelamento-')).every((i) => i.state === 'published'), 'perguntas dos testes A, B e C estão publicadas (validadas pelo utilizador)');
 check(real.items().every((i) => real.problems(i).length === 0), 'itens iniciais estão bem formados');
-check(real.eligible().length === 0, 'nenhum rascunho é elegível para lições ou diagnóstico');
-check(real.summary().draft === 3 && real.summary().published === 0, 'resumo: 3 rascunhos, 0 publicados');
+check(real.eligible().length === 155, 'só os 155 itens publicados são elegíveis; rascunhos não');
+check(real.summary().draft === 64 && real.summary().reviewed === 0 && real.summary().published === 155, 'resumo: 64 rascunhos, 155 publicados');
 
 // 2. Estados
 check(real.STATES.join(',') === 'draft,needs_review,reviewed,needs_revision,published', 'estados editoriais definidos');
@@ -98,7 +99,9 @@ check(Object.keys(lc.C).length === 3, 'cursos das lições continuam carregados'
 const lc2 = { console };
 vm.createContext(lc2);
 vm.runInContext(read('util.js') + '\n' + read('lessons.js') + '\nthis.cv = courseValidated;', lc2);
-check(lc2.cv('en') === false && lc2.cv('fr') === false && lc2.cv('es') === false, 'conteúdo por validar não fica ativo');
+check(lc2.cv('en') === true && lc2.cv('fr') === true && lc2.cv('es') === true, 'cursos validados pelo utilizador ficam ativos');
+vm.runInContext('COURSES.en.review.status = "revisto"; this.cv2 = courseValidated("en");', lc2);
+check(lc2.cv2 === false, 'curso revisto mas não validado continua desativado');
 
 // 10. Teste rápido: só perguntas publicadas, de escolha múltipla, de Pré-A1 e A1
 const quickPool = createBank([
@@ -107,8 +110,10 @@ const quickPool = createBank([
 ]);
 check(quickPool.quickItems('es').length === 1, 'teste rápido inclui item de escolha de A1');
 check(quickPool.quickItems('en').length === 0, 'teste rápido exclui níveis acima de A1');
-check(createBank(real.items()).quickItems('en').length === 0, 'teste rápido sem publicadas fica vazio');
-check(real.quickItems('en').length === 0, 'com o banco atual (rascunhos) o teste rápido não tem perguntas');
+check(createBank(real.items().map((i) => ({ ...i, state: 'draft' }))).quickItems('en').length === 0, 'teste rápido sem publicadas fica vazio');
+check(real.quickItems('en').length === 15, 'teste rápido usa as 15 perguntas A1 publicadas (3 versões × 5)');
+check(real.items().filter((i) => i.level === 'A1' && i.lang === 'en').length === 32, 'itens de inglês A1 (lote inicial, teste de nivelamento, Versões A, B e C e adaptações) estão no banco');
+check(real.items().filter((i) => i.source).length === 210, 'os 210 itens importados ou adaptados têm fonte registada');
 
 // 11. Classificação do teste rápido
 check(real.levelFromQuick([{ level: 'A1', ok: true }]) === null, 'uma resposta não dá classificação');
