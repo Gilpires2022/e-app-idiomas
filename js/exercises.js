@@ -26,6 +26,10 @@ const Exercises = (() => {
     container.appendChild(el('h2', 'prompt', ex.prompt));
     const body = el('div', 'body');
     const feedback = el('div', 'feedback');
+    // O retorno é anunciado pelos leitores de ecrã quando aparece.
+    feedback.setAttribute('role', 'status');
+    feedback.setAttribute('aria-live', 'polite');
+    container.classList.remove('answered');
     container.append(body, feedback);
 
     let answered = false;
@@ -45,6 +49,11 @@ const Exercises = (() => {
       const next = el('button', 'btn primary', 'Continuar');
       next.onclick = () => onAnswer(ok, { attempts });
       feedback.appendChild(next);
+      // Depois de responder, a única ação principal é "Continuar", e o foco passa para lá
+      // (o botão clicado fica desativado e o foco perder-se-ia).
+      container.classList.add('answered');
+      next.focus({ preventScroll: true });
+      feedback.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
     };
 
     // Cada submissão efetiva chama done.attempt(). Abrir o exercício ou navegar não conta.

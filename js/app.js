@@ -309,6 +309,7 @@
     const total = lesson.exercises.length;
     let index = 0;
     let correct = 0;
+    let skipped = 0; // exercícios saltados (resposta sem verificação): não contam como erro
 
     function step() {
       if (index >= total) return finish();
@@ -329,6 +330,7 @@
       const ex = lesson.exercises[index];
       Exercises.render(ex, lang, exerciseBox, (ok, meta) => {
         if (ok) correct++;
+        if (ok === null) skipped++;
         Progress.recordEvidence(lang, ex.competency, ok, { attempts: meta.attempts });
         index++;
         step();
@@ -336,7 +338,8 @@
     }
 
     function finish() {
-      const ratio = correct / total;
+      const answered = total - skipped;
+      const ratio = answered ? correct / answered : 0;
       const xp = correct * 10 + (correct === total ? 20 : 0);
       const previous = Progress.data.completed[lesson.id] || 0;
       Progress.addXp(xp);
@@ -346,7 +349,7 @@
       const result = el('div', 'result');
       result.innerHTML = `
         <h1>Lição concluída! 🎉</h1>
-        <p>${correct}/${total} certas</p>
+        <p>${correct} de ${answered} certas${skipped ? ` · ${skipped} ${skipped === 1 ? 'saltado' : 'saltados'}` : ''}</p>
         <p class="xp">+${xp} XP</p>`;
       const btn = el('button', 'btn primary', 'Continuar');
       btn.onclick = home;

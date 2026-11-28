@@ -249,8 +249,7 @@ h2.unit {
   border-radius: 999px;
   cursor: pointer;
 }
-.chip[aria-pressed='true'],
-.chip.sel { background: var(--ink); border-color: var(--ink); color: #fff; font-weight: 600; }
+.chip[aria-pressed='true'] { background: var(--ink); border-color: var(--ink); color: #fff; font-weight: 600; }
 .chip.used { background: var(--clay-soft); border-color: var(--clay); }
 .chip.done { background: var(--olive-soft); border-color: var(--olive); }
 .chip.wrong { border-color: var(--red); background: var(--red-soft); animation: shake 0.4s; }
@@ -292,6 +291,14 @@ h2.unit {
 .feedback.bad { background: var(--red-soft); border-left-color: var(--red); }
 .feedback.neutral { background: var(--clay-soft); border-left-color: var(--clay); }
 .feedback .btn { display: block; width: 100%; margin-top: var(--s3); }
+/* Caixas sem mensagem não aparecem (evita faixas coloridas vazias). */
+.feedback:empty,
+.notice:empty { display: none; }
+/* Depois de responder: a opção certa e a escolhida mantêm o contraste; as outras recuam. */
+.btn.opt.right:disabled,
+.btn.opt.wrong:disabled { opacity: 1; }
+/* Depois de responder, "Verificar", "Falar" e afins saem; fica só "Continuar". */
+.answered .body .btn.primary { display: none; }
 .answer-key { margin-top: var(--s1); }
 
 .transcript { min-height: 1.4em; margin: var(--s3) 0; color: var(--muted); }
