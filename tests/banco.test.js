@@ -29,11 +29,11 @@ const REVIEW = { reviewer: 'Revisor identificado (teste)', reviewedAt: '2026-11-
 const publish = (item) => ({ ...clone(item), state: 'published', ...REVIEW });
 
 // 1. Itens iniciais
-check(real.items().filter((i) => !i.id.includes('-nivelamento-')).every((i) => i.state === 'draft'), 'itens iniciais e adaptados continuam em rascunho');
+check(real.items().filter((i) => !i.id.includes('-nivelamento-')).every((i) => i.state === 'published'), 'itens iniciais e adaptados estão publicados por decisão do utilizador');
 check(real.items().filter((i) => i.id.startsWith('en-nivelamento-')).every((i) => i.state === 'published'), 'perguntas dos testes A, B e C estão publicadas (validadas pelo utilizador)');
 check(real.items().every((i) => real.problems(i).length === 0), 'itens iniciais estão bem formados');
-check(real.eligible().length === 155, 'só os 155 itens publicados são elegíveis; rascunhos não');
-check(real.summary().draft === 64 && real.summary().reviewed === 0 && real.summary().published === 155, 'resumo: 64 rascunhos, 155 publicados');
+check(real.eligible().length === 219, 'só os 219 itens publicados são elegíveis; rascunhos não');
+check(real.summary().draft === 0 && real.summary().reviewed === 0 && real.summary().published === 219, 'resumo: 0 rascunhos, 219 publicados');
 
 // 2. Estados
 check(real.STATES.join(',') === 'draft,needs_review,reviewed,needs_revision,published', 'estados editoriais definidos');
@@ -42,7 +42,7 @@ check(real.STATES.join(',') === 'draft,needs_review,reviewed,needs_revision,publ
 const pub = createBank([publish(real.items()[0])]);
 check(pub.eligible().length === 1, 'publicado com revisor e data é elegível');
 
-const semRevisor = createBank([{ ...clone(real.items()[0]), state: 'published' }]);
+const semRevisor = createBank([{ ...clone(real.items()[0]), state: 'published', reviewer: null, reviewedAt: null }]);
 check(semRevisor.eligible().length === 0, 'publicado sem revisor não é elegível');
 check(semRevisor.problems(semRevisor.items()[0]).some((p) => p.includes('sem revisor')), 'publicado sem revisor é assinalado');
 
@@ -81,8 +81,9 @@ check(pool.eligible({ competency: 'writing' }).length === 0, 'competência sem i
 
 // 6. A fábrica devolve cópias (não se pode alterar o banco por fora)
 const copia = real.items();
-copia[0].state = 'published';
-check(real.items()[0].state === 'draft', 'alterar a cópia devolvida não altera o banco');
+const estadoAntes = real.items()[0].state;
+copia[0].state = 'needs_review';
+check(real.items()[0].state === estadoAntes, 'alterar a cópia devolvida não altera o banco');
 
 // 7. Código da aplicação não promove itens
 const appFiles = ['app.js', 'placement.js', 'exercises.js', 'lessons.js', 'progress.js', 'conversation.js'];
@@ -111,7 +112,7 @@ const quickPool = createBank([
 check(quickPool.quickItems('es').length === 1, 'teste rápido inclui item de escolha de A1');
 check(quickPool.quickItems('en').length === 0, 'teste rápido exclui níveis acima de A1');
 check(createBank(real.items().map((i) => ({ ...i, state: 'draft' }))).quickItems('en').length === 0, 'teste rápido sem publicadas fica vazio');
-check(real.quickItems('en').length === 15, 'teste rápido usa as 15 perguntas A1 publicadas (3 versões × 5)');
+check(real.quickItems('en').length === 26, 'teste rápido usa as perguntas de escolha de A1 publicadas (26)');
 check(real.items().filter((i) => i.level === 'A1' && i.lang === 'en').length === 32, 'itens de inglês A1 (lote inicial, teste de nivelamento, Versões A, B e C e adaptações) estão no banco');
 check(real.items().filter((i) => i.source).length === 210, 'os 210 itens importados ou adaptados têm fonte registada');
 

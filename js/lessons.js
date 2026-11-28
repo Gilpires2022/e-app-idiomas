@@ -142,6 +142,68 @@ const COURSES = {
           },
         ],
       },
+      {
+        id: 'en-u2',
+        title: 'Unidade 2 · Família, casa e rotina (contexto: conversa pessoal)',
+        level: 'A1',
+        lessons: [
+          { id: 'en-u2-l1', title: 'Apresentar-me', bank: ['en-a1-reading-idade-002', 'en-a1-grammar-verbo-005', 'en-a1-writing-apresentacao-006'] },
+          { id: 'en-u2-l2', title: 'A minha família', bank: ['en-a1-vocab-familia-004', 'en-a1-reading-adapt-02', 'en-a1-listen-adapt-01', 'en-a1-write-adapt-01'] },
+          { id: 'en-u2-l3', title: 'Cores e rotina', bank: ['en-a1-vocab-cores-003', 'en-a1-reading-adapt-01'] },
+          { id: 'en-u2-l4', title: 'Café e horários', bank: ['en-a1-reading-cafe-001', 'en-a1-listen-adapt-02', 'en-a1-write-adapt-02'] },
+        ],
+      },
+      {
+        id: 'en-u3',
+        title: 'Unidade 3 · Rotina, transportes e planos (contexto: dia a dia e viagens)',
+        level: 'A2',
+        lessons: [
+          { id: 'en-u3-l1', title: 'Rotina diária', bank: ['en-a2-reading-rotina-001'] },
+          { id: 'en-u3-l2', title: 'Transportes e indicações', bank: ['en-a2-grammar-transporte-002', 'en-a2-listen-adapt-02'] },
+          { id: 'en-u3-l3', title: 'O que fiz e o que vou fazer', bank: ['en-a2-reading-adapt-01', 'en-a2-listen-adapt-01', 'en-a2-write-adapt-01'] },
+          { id: 'en-u3-l4', title: 'Experiências e comparações', bank: ['en-a2-reading-adapt-02', 'en-a2-write-adapt-02'] },
+        ],
+      },
+      {
+        id: 'en-u4',
+        title: 'Unidade 4 · Trabalho e opiniões (contexto: trabalho e notícias)',
+        level: 'B1',
+        lessons: [
+          { id: 'en-u4-l1', title: 'Trabalho à distância e notícias', bank: ['en-b1-reading-adapt-01', 'en-b1-reading-adapt-02'] },
+          { id: 'en-u4-l2', title: 'Se tivesses mais tempo', bank: ['en-b1-listen-adapt-01', 'en-b1-write-adapt-01'] },
+          { id: 'en-u4-l3', title: 'Experiências de vida', bank: ['en-b1-listen-adapt-02', 'en-b1-write-adapt-02'] },
+        ],
+      },
+      {
+        id: 'en-u5',
+        title: 'Unidade 5 · Negócios e decisões (contexto: empresa e trabalho)',
+        level: 'B2',
+        lessons: [
+          { id: 'en-u5-l1', title: 'Resultados e comunicação', bank: ['en-b2-reading-adapt-01', 'en-b2-listen-adapt-01', 'en-b2-listen-adapt-02'] },
+          { id: 'en-u5-l2', title: 'Engenharia e condicionais', bank: ['en-b2-reading-adapt-02', 'en-b2-write-adapt-01', 'en-b2-write-adapt-02'] },
+        ],
+      },
+      {
+        id: 'en-u6',
+        title: 'Unidade 6 · Argumentação e história (contexto: textos formais)',
+        level: 'C1',
+        lessons: [
+          { id: 'en-u6-l1', title: 'Textos argumentativos', bank: ['en-c1-reading-adapt-01', 'en-c1-reading-adapt-02', 'en-c1-listen-adapt-02', 'en-c1-write-adapt-02'] },
+          { id: 'en-u6-l2', title: 'Inversões', bank: ['en-c1-listen-adapt-01', 'en-c1-write-adapt-01'] },
+        ],
+      },
+      {
+        id: 'en-u7',
+        title: 'Unidade 7 · Gramática por nível (contexto: revisão do teste de nivelamento)',
+        level: 'A1–C1',
+        lessons: [
+          { id: 'en-u7-l1', title: 'Gramática A1', bank: ['en-a1-gramatica-nivelamento-001', 'en-a1-gramatica-nivelamento-002', 'en-a1-gramatica-nivelamento-003', 'en-a1-gramatica-nivelamento-004', 'en-a1-gramatica-nivelamento-005'] },
+          { id: 'en-u7-l2', title: 'Gramática A2', bank: ['en-a2-gramatica-nivelamento-006', 'en-a2-gramatica-nivelamento-007', 'en-a2-gramatica-nivelamento-008', 'en-a2-gramatica-nivelamento-009', 'en-a2-gramatica-nivelamento-010'] },
+          { id: 'en-u7-l3', title: 'Gramática B1', bank: ['en-b1-gramatica-nivelamento-011', 'en-b1-gramatica-nivelamento-012', 'en-b1-gramatica-nivelamento-013', 'en-b1-gramatica-nivelamento-014', 'en-b1-gramatica-nivelamento-015'] },
+          { id: 'en-u7-l4', title: 'Gramática B2', bank: ['en-b2-gramatica-nivelamento-016', 'en-b2-gramatica-nivelamento-017', 'en-b2-gramatica-nivelamento-018', 'en-b2-gramatica-nivelamento-019', 'en-b2-gramatica-nivelamento-020'] },
+          { id: 'en-u7-l5', title: 'Gramática C1', bank: ['en-c1-gramatica-nivelamento-021', 'en-c1-gramatica-nivelamento-022', 'en-c1-gramatica-nivelamento-023', 'en-c1-gramatica-nivelamento-024', 'en-c1-gramatica-nivelamento-025'] },
+        ],
+      },
     ],
   },
 
@@ -256,6 +318,7 @@ const COURSES = {
               { type: 'write', competency: 'writing', difficulty: 2, prompt: 'Escreve a pergunta para esta resposta: "Vivo en Lisboa."', answer: '¿Dónde vives?', accept: ['dónde vives', 'donde vives', '¿dónde vives?'] },
             ],
           },
+          { id: 'es-u1-l3', title: 'Despedidas', bank: ['es-a1-vocab-despedida-001'] },
         ],
       },
     ],

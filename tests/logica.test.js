@@ -74,7 +74,7 @@ function loadProgress(store) {
 {
   const ctx = makeEnv({});
   vm.createContext(ctx);
-  vm.runInContext(read('util.js') + '\n' + read('lessons.js') + '\nthis.C = COURSES; this.Comp = COMPETENCIES; this.L = LANGUAGES;', ctx);
+  vm.runInContext(read('util.js') + '\n' + read('lessons.js') + '\n' + read('banco.js') + '\nthis.C = COURSES; this.Comp = COMPETENCIES; this.L = LANGUAGES;', ctx);
   const { C, Comp, L } = ctx;
   const norm = (s) => String(s).toLowerCase().replace(/[.,!?¿¡'"’]/g, '').replace(/\s+/g, ' ').trim();
   const comps = new Set(Comp.map((c) => c.id));
@@ -149,7 +149,7 @@ function loadProgress(store) {
 {
   const ctx = makeEnv({});
   vm.createContext(ctx);
-  vm.runInContext(read('util.js') + '\n' + read('lessons.js') + '\nthis.C = COURSES; this.RS = REVIEW_STATES;', ctx);
+  vm.runInContext(read('util.js') + '\n' + read('lessons.js') + '\n' + read('banco.js') + '\nthis.C = COURSES; this.RS = REVIEW_STATES;', ctx);
   ok(Object.keys(ctx.RS).join(',') === 'rascunho,por-validar,revisto,validado,necessita-de-correcao', 'estados de revisão definidos');
   for (const lang of ['en', 'fr', 'es']) {
     ok(ctx.C[lang].review && ctx.C[lang].review.status === 'validado', `${lang} marcado como validado pelo utilizador`);
