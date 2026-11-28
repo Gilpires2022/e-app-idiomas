@@ -23,6 +23,7 @@ const Progress = (() => {
     evidenceLog: [], // [{ lang, competency, ok, at }]
     selfAssessment: {}, // { idioma: { ids: [...], updatedAt } }
     placement: {}, // { idioma: { date, level, confidence, total, skipped } }
+    diagnosticPos: {}, // { idioma: { index, length, skipped, at } }: onde o diagnóstico foi pausado
   });
 
   function readJson(key) {
@@ -139,6 +140,24 @@ const Progress = (() => {
     return data.placement[lang] || null;
   }
 
+  // Posição do diagnóstico em curso, para retomar depois de uma pausa.
+  function saveDiagnosticPos(lang, pos) {
+    if (!data.diagnosticPos) data.diagnosticPos = {};
+    data.diagnosticPos[lang] = { ...pos, at: Date.now() };
+    save();
+  }
+
+  function diagnosticPosFor(lang) {
+    return (data.diagnosticPos && data.diagnosticPos[lang]) || null;
+  }
+
+  function clearDiagnosticPos(lang) {
+    if (data.diagnosticPos && data.diagnosticPos[lang]) {
+      delete data.diagnosticPos[lang];
+      save();
+    }
+  }
+
   // ----- Perfis -----
 
   // Indica se o perfil ativo ainda precisa de um nome escolhido pela pessoa.
@@ -224,6 +243,9 @@ const Progress = (() => {
     selfAssessmentFor,
     savePlacement,
     placementFor,
+    saveDiagnosticPos,
+    diagnosticPosFor,
+    clearDiagnosticPos,
     profiles,
     activeProfile,
     createProfile,

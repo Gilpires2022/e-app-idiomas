@@ -146,7 +146,7 @@ const Placement = (() => {
     let level;
     if (rate >= 0.8) level = `${CONTENT_LEVEL} (consolidado)`;
     else if (rate >= 0.5) level = `${CONTENT_LEVEL} (em consolidação)`;
-    else level = `Antes de ${CONTENT_LEVEL}: a começar`;
+    else level = `Pré-${CONTENT_LEVEL} (a começar)`;
     const confidence = total >= 20 ? 'alta' : total >= 10 ? 'média' : 'baixa';
     return { level, confidence, total };
   }
@@ -177,6 +177,13 @@ const Placement = (() => {
     return Object.values(items)
       .flat()
       .sort((a, b) => (a.difficulty || 1) - (b.difficulty || 1));
+  }
+
+  // Pausa guardada que ainda serve: só se o conteúdo do diagnóstico não mudou entretanto.
+  function resumableDiagnostic(lang, queue = diagnosticQueue(lang)) {
+    const pos = Progress.diagnosticPosFor(lang);
+    if (!pos || pos.length !== queue.length || pos.index <= 0 || pos.index >= queue.length) return null;
+    return pos;
   }
 
   // Diagnóstico só começa se cada área tiver pelo menos 2 exercícios neste idioma.
@@ -226,7 +233,7 @@ const Placement = (() => {
       el(
         'p',
         'muted small',
-        `Esta é uma estimativa baseada nos exercícios realizados, não uma certificação oficial. O conteúdo atual só cobre o nível ${CONTENT_LEVEL}, por isso não é possível estimar níveis superiores.`
+        `Esta é uma estimativa baseada nos exercícios realizados, não uma certificação oficial. Por agora, a estimativa só distingue níveis até ${CONTENT_LEVEL}, mesmo que já existam lições de níveis superiores.`
       )
     );
     return card;
@@ -293,37 +300,58 @@ const Placement = (() => {
       );
     }
     const actions = el('div', 'actions');
+    const paused = ready.ok ? resumableDiagnostic(lang) : null;
+    // O teste rápido também guarda uma estimativa, mas não é o diagnóstico completo.
+    const placement = Progress.placementFor(lang);
+    const hasFullDiagnostic = placement && placement.confidence !== 'teste-rapido';
     const diag = el(
       'button',
       'btn primary',
-      Progress.placementFor(lang) ? 'Atualizar diagnóstico' : 'Fazer diagnóstico'
+      paused
+        ? `Continuar o diagnóstico (pergunta ${paused.index + 1} de ${paused.length})`
+        : hasFullDiagnostic
+          ? 'Atualizar diagnóstico'
+          : 'Fazer diagnóstico'
     );
-    diag.onclick = () => runDiagnostic(lang);
+    diag.onclick = () => runDiagnostic(lang, true);
     diag.disabled = !ready.ok;
+    actions.appendChild(diag);
+    if (paused) {
+      const restart = el('button', 'btn', 'Recomeçar do início');
+      restart.onclick = () => runDiagnostic(lang, false);
+      actions.appendChild(restart);
+    }
     const selfBtn = el('button', 'btn', 'Indicar áreas a praticar');
     selfBtn.onclick = () =>
       askSelf(lang, new Set(), () => showPlan(lang, 'As áreas que indicaste foram guardadas e aparecem nas recomendações.'));
     const home = el('button', 'btn', 'Voltar ao início');
     home.onclick = ctx.onHome;
-    actions.append(diag, selfBtn, home);
+    actions.append(selfBtn, home);
     wrap.appendChild(actions);
 
     screen.appendChild(wrap);
   }
 
   // Diagnóstico: apresenta os exercícios do mais simples para o mais difícil.
-  // Cada resposta é guardada logo, por isso o utilizador pode pausar e continuar mais tarde.
-  function runDiagnostic(lang) {
+  // Cada resposta é guardada logo, e a posição também: "Pausar" e "Continuar" retomam na mesma pergunta.
+  // Com resume=false, recomeça do início.
+  function runDiagnostic(lang, resume = true) {
     const ready = diagnosticReady(lang);
     if (!ready.ok) {
       return showPlan(lang, `O diagnóstico ainda não está disponível neste idioma: ${ready.reason}.`);
     }
     const queue = diagnosticQueue(lang);
-    const skipped = new Set();
-    let i = 0;
+    const saved = resume ? resumableDiagnostic(lang, queue) : null;
+    if (!resume) Progress.clearDiagnosticPos(lang);
+    const skipped = new Set(saved ? saved.skipped || [] : []);
+    let i = saved ? saved.index : 0;
 
     function next() {
-      if (i >= queue.length) return askSelf(lang, skipped);
+      if (i >= queue.length) {
+        Progress.clearDiagnosticPos(lang);
+        return askSelf(lang, skipped);
+      }
+      Progress.saveDiagnosticPos(lang, { index: i, length: queue.length, skipped: [...skipped] });
       const ex = queue[i];
       const shownAt = Date.now();
       const screen = screenEl();
@@ -332,7 +360,10 @@ const Placement = (() => {
       const top = el('div', 'diag-top');
       const pause = el('button', 'btn back', 'Pausar');
       pause.onclick = () =>
-        showPlan(lang, 'As respostas já dadas ficam guardadas. Podes continuar o diagnóstico quando quiseres.');
+        showPlan(
+          lang,
+          `Diagnóstico em pausa na pergunta ${i + 1} de ${queue.length}. As respostas já dadas ficam guardadas, e podes continuar daqui quando quiseres.`
+        );
       const bar = el('div', 'progress');
       const fill = el('div', 'fill');
       fill.style.width = (i / queue.length) * 100 + '%';

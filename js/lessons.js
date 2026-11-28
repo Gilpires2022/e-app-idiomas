@@ -38,7 +38,8 @@ const COMPETENCIES = [
   },
 ];
 
-// Nível de referência do conteúdo atual (QECR/CEFR). Sobe quando houver lições de níveis superiores.
+// Nível mais alto que a estimativa do percurso sabe distinguir (QECR/CEFR). Já há lições acima deste nível,
+// mas a estimativa ainda não as usa para distinguir A2 a C1. Sobe quando essa lógica existir.
 const CONTENT_LEVEL = 'A1';
 
 // Estados de revisão do conteúdo. Só uma revisão humana efetivamente feita pode mudar um curso para "revisto".
@@ -63,7 +64,7 @@ const COURSES = {
     name: 'Inglês',
     flag: 'EN',
     lang: 'en',
-    review: { status: 'validado', note: 'Validado pelo utilizador (Gilberto Pires, responsável do projeto) em 2026-11-28, para uso familiar. Conteúdo escrito pelo assistente.' },
+    review: { status: 'validado', publicNote: 'Conteúdo revisto pelo autor do projeto. Ainda sem revisão de um falante nativo.', note: 'Validado pelo utilizador (Gilberto Pires, responsável do projeto) em 2026-11-28, para uso familiar. Conteúdo escrito pelo assistente.' },
     partner: { name: 'Emma', skin: '#f1c7a5', hair: '#6b4226' },
     units: [
       {
@@ -212,7 +213,7 @@ const COURSES = {
     name: 'Francês',
     flag: 'FR',
     lang: 'fr',
-    review: { status: 'validado', note: 'Validado pelo utilizador (Gilberto Pires, responsável do projeto) em 2026-11-28, para uso familiar. Primeira lição escrita pelo assistente; sem revisão de falante nativo.' },
+    review: { status: 'validado', publicNote: 'Conteúdo revisto pelo autor do projeto. Ainda sem revisão de um falante nativo.', note: 'Validado pelo utilizador (Gilberto Pires, responsável do projeto) em 2026-11-28, para uso familiar. Primeira lição escrita pelo assistente; sem revisão de falante nativo.' },
     partner: { name: 'Camille', skin: '#f3cfb0', hair: '#3a2a1f' },
     units: [
       {
@@ -270,7 +271,7 @@ const COURSES = {
     name: 'Espanhol',
     flag: 'ES',
     lang: 'es',
-    review: { status: 'validado', note: 'Validado pelo utilizador (Gilberto Pires, responsável do projeto) em 2026-11-28, para uso familiar. Primeira lição escrita pelo assistente; sem revisão de falante nativo.' },
+    review: { status: 'validado', publicNote: 'Conteúdo revisto pelo autor do projeto. Ainda sem revisão de um falante nativo.', note: 'Validado pelo utilizador (Gilberto Pires, responsável do projeto) em 2026-11-28, para uso familiar. Primeira lição escrita pelo assistente; sem revisão de falante nativo.' },
     partner: { name: 'Lucía', skin: '#f5d0b0', hair: '#2b1d14' },
     units: [
       {

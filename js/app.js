@@ -186,6 +186,15 @@
           skipped: 0,
         });
         box.appendChild(el('p', '', `Estimativa indicativa: ${level}.`));
+        box.appendChild(
+          el(
+            'p',
+            'muted small',
+            level === 'A1'
+              ? 'A1 é o primeiro nível do QECR, o quadro europeu de níveis de línguas: perceber e usar frases simples do dia a dia.'
+              : 'Pré-A1 quer dizer que ainda estás antes do primeiro nível do QECR, o quadro europeu de níveis de línguas. As lições começam aí.'
+          )
+        );
       } else {
         box.appendChild(el('p', 'notice', 'Respondeste a poucas perguntas para haver uma estimativa.'));
       }
@@ -213,7 +222,9 @@
     card.innerHTML = `
       <div class="flag">${course().flag}</div>
       <div><h1>${course().name}</h1><p>${doneCount}/${lessons.length} lições concluídas</p></div>`;
-    const review = el('p', 'muted small', `Conteúdo: ${REVIEW_STATES[course().review.status]}. ${course().review.note}`);
+    // "publicNote" é o texto para quem usa a app; "note" é o registo interno da validação e não se mostra.
+    const r = course().review;
+    const review = el('p', 'muted small', r.publicNote || `Conteúdo: ${REVIEW_STATES[r.status]}.`);
     card.appendChild(review);
     wrap.appendChild(card);
 

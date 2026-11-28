@@ -30,14 +30,15 @@ const Exercises = (() => {
 
     let answered = false;
     let attempts = 0;
-    const done = (ok, info) => {
+    // "customTitle" substitui o título do retorno (por exemplo, quando o aluno salta o exercício).
+    const done = (ok, info, customTitle) => {
       if (answered) return;
       answered = true;
       if (!attempts) attempts = 1; // uma resposta concluída conta como uma tentativa
-      body.querySelectorAll('button').forEach((b) => (b.disabled = true));
+      body.querySelectorAll('button, input').forEach((b) => (b.disabled = true));
       feedback.className = 'feedback ' + (ok === true ? 'ok' : ok === false ? 'bad' : 'neutral');
       feedback.innerHTML = '';
-      const title = ok === true ? 'Correto! 🎉' : ok === false ? 'Quase...' : 'Resposta guardada sem verificação';
+      const title = customTitle || (ok === true ? 'Correto! 🎉' : ok === false ? 'Quase...' : 'Resposta guardada sem verificação');
       feedback.appendChild(el('strong', '', title));
       if (ok === false && info) feedback.appendChild(el('div', 'answer-key', 'Resposta: ' + info));
       if (ok === null && info) feedback.appendChild(el('div', 'answer-key', 'Exemplo: ' + info));
@@ -124,41 +125,63 @@ const Exercises = (() => {
     redraw();
   }
 
-  // Ligar cada palavra inglesa à tradução: primeiro escolhe a da esquerda, depois a da direita.
+  // Ligar cada palavra do idioma à tradução: primeiro escolhe a da esquerda, depois a da direita.
+  // Um engano pelo caminho é tolerado; com mais, o retorno mostra só os pares que custaram.
   function buildMatch(ex, lang, body, done) {
+    const grid = el('div', 'match');
     const left = el('div', 'col');
     const right = el('div', 'col');
+    const status = el('p', 'match-status');
+    status.setAttribute('role', 'status');
+    status.setAttribute('aria-live', 'polite');
     let selected = null;
     let matched = 0;
     let mistakes = 0;
+    const missed = new Set(); // palavras da esquerda em que houve engano
 
-    ex.pairs.forEach(([en]) => {
-      const b = el('button', 'chip', en);
-      b.onclick = () => {
-        left.querySelectorAll('.chip.sel').forEach((x) => x.classList.remove('sel'));
-        b.classList.add('sel');
-        selected = { en, btn: b };
-      };
+    function select(b, word) {
+      left.querySelectorAll('[aria-pressed="true"]').forEach((x) => x.setAttribute('aria-pressed', 'false'));
+      b.setAttribute('aria-pressed', 'true');
+      selected = { word, btn: b };
+      status.textContent = `Escolhida: ${word}. Agora toca na tradução.`;
+    }
+
+    ex.pairs.forEach(([word]) => {
+      const b = el('button', 'chip', word);
+      b.lang = lang;
+      b.setAttribute('aria-pressed', 'false');
+      b.onclick = () => select(b, word);
       left.appendChild(b);
     });
 
     shuffle(ex.pairs.map((p) => p[1])).forEach((pt) => {
       const b = el('button', 'chip', pt);
       b.onclick = () => {
-        if (!selected) return;
-        const correctPt = ex.pairs.find((p) => p[0] === selected.en)[1];
+        if (!selected) {
+          status.textContent = 'Escolhe primeiro uma palavra da coluna da esquerda.';
+          return;
+        }
+        const correctPt = ex.pairs.find((p) => p[0] === selected.word)[1];
         if (pt === correctPt) {
-          selected.btn.classList.add('done');
-          selected.btn.disabled = true;
-          b.classList.add('done');
-          b.disabled = true;
+          selected.btn.removeAttribute('aria-pressed');
+          [selected.btn, b].forEach((x) => {
+            x.classList.add('done');
+            x.disabled = true;
+          });
           matched++;
+          status.textContent = `${selected.word} = ${pt}.`;
           selected = null;
           if (matched === ex.pairs.length) {
-            done(mistakes === 0, mistakes ? ex.pairs.map((p) => p.join(' = ')).join(' · ') : null);
+            status.textContent = '';
+            const missedPairs = ex.pairs.filter((p) => missed.has(p[0])).map((p) => p.join(' = ')).join(' · ');
+            if (mistakes === 0) done(true);
+            else if (mistakes === 1) done(true, null, `Correto! Um engano pelo caminho: ${missedPairs}.`);
+            else done(false, missedPairs);
           }
         } else {
           mistakes++;
+          missed.add(selected.word);
+          status.textContent = `${pt} não é a tradução de ${selected.word}. Tenta outra.`;
           b.classList.add('wrong');
           setTimeout(() => b.classList.remove('wrong'), 500);
         }
@@ -166,7 +189,8 @@ const Exercises = (() => {
       right.appendChild(b);
     });
 
-    body.append(left, right);
+    grid.append(left, right);
+    body.append(grid, status);
   }
 
   // Mensagens de apoio para a autoavaliação da pronúncia. Não são uma nota.
@@ -240,7 +264,11 @@ const Exercises = (() => {
   }
 
   function buildSpeak(ex, lang, body, done) {
-    body.appendChild(el('p', 'notice', "Para reconhecer a fala, o navegador pode processar o áudio no dispositivo ou enviá-lo ao seu próprio serviço de reconhecimento. A aplicação não controla este processamento. Se preferires não usar o microfone, podes responder por escrito."));
+    // A frase a dizer fica sempre à vista, no idioma da lição.
+    const target = el('p', 'say-target', ex.say);
+    target.lang = lang;
+    body.appendChild(target);
+
     const model = el('button', 'btn play', '🔊 Ouvir modelo');
     model.onclick = () => Speech.speak(ex.say, lang);
     body.appendChild(model);
@@ -284,9 +312,11 @@ const Exercises = (() => {
     body.append(out, wordsBox);
 
     let typing = null;
-    // Alternativa escrita: aparece sempre que o microfone não está disponível ou falha.
+    let typeBtn = null;
+    // Alternativa escrita: aparece quando o aluno a pede, ou quando o microfone não está disponível ou falha.
     function addTyping() {
       if (typing) return;
+      if (typeBtn) typeBtn.remove();
       const form = el('form', 'typing');
       const input = el('input');
       input.type = 'text';
@@ -301,8 +331,20 @@ const Exercises = (() => {
         if (input.value.trim()) grade(input.value);
       };
       typing = form;
-      body.appendChild(form);
+      alt.before(form);
+      input.focus();
     }
+
+    // Saídas sempre disponíveis: responder por escrito ou saltar. Saltar não conta como erro.
+    const alt = el('div', 'actions speak-alt');
+    typeBtn = el('button', 'btn', 'Responder por escrito');
+    typeBtn.onclick = addTyping;
+    const skipBtn = el('button', 'btn', 'Saltar');
+    skipBtn.onclick = () => {
+      over = true;
+      done(null, null, 'Exercício saltado. Não conta como erro.');
+    };
+    alt.append(typeBtn, skipBtn);
 
     if (Speech.supportsVoice) {
       const mic = el('button', 'btn primary', '🎤 Falar');
@@ -319,11 +361,19 @@ const Exercises = (() => {
           if (!over) mic.disabled = false;
         }
       };
-      body.appendChild(mic);
+      body.append(mic, alt);
     } else {
+      body.appendChild(alt);
       out.textContent = 'Este browser não tem reconhecimento de voz. Podes responder por escrito abaixo.';
       addTyping();
     }
+
+    // Aviso de privacidade curto; o pormenor abre-se a pedido.
+    const privacy = el('details', 'privacy');
+    privacy.append(
+      el('summary', '', 'O áudio pode sair do aparelho. Saber mais'),
+      el('p', '', 'Para reconhecer a fala, o navegador pode processar o áudio no dispositivo ou enviá-lo ao seu próprio serviço de reconhecimento. A aplicação não controla este processamento. Se preferires não usar o microfone, podes responder por escrito.')
+    );
 
     // Pronúncia: gravação do próprio aluno, para ouvir e comparar com o modelo.
     if (Speech.canRecord) {
@@ -370,6 +420,8 @@ const Exercises = (() => {
         el('p', 'muted small', 'Este browser não permite gravar a voz, por isso a pronúncia não pode ser comparada.')
       );
     }
+
+    if (Speech.supportsVoice || Speech.canRecord) body.appendChild(privacy);
   }
 
   return { render };
