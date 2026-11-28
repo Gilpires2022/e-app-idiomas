@@ -60,19 +60,58 @@ const Speech = (() => {
       r.interimResults = false;
       r.maxAlternatives = 1;
       let settled = false;
+      // Tempo limite: se o browser não responder (ex.: sem permissão silenciosa), a app não fica presa.
+      const timer = setTimeout(() => {
+        if (settled) return;
+        settled = true;
+        try {
+          r.abort();
+        } catch {
+          // ignorar: o reconhecimento pode já ter terminado
+        }
+        reject(new Error('no-speech'));
+      }, 12000);
       r.onresult = (e) => {
         settled = true;
+        clearTimeout(timer);
         resolve(e.results[0][0].transcript);
       };
       r.onerror = (e) => {
         settled = true;
+        clearTimeout(timer);
         reject(new Error(e.error));
       };
       r.onend = () => {
+        clearTimeout(timer);
         if (!settled) reject(new Error('não ouvi nada'));
       };
       r.start();
     });
+  }
+
+  const canRecord = !!(window.MediaRecorder && navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+
+  // Grava a voz do aluno para ele ouvir e comparar com o modelo.
+  // Devolve um objeto com stop(), que resolve para um Blob com a gravação.
+  async function startRecording() {
+    if (!canRecord) throw new Error('gravação não suportada neste browser');
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    const recorder = new MediaRecorder(stream);
+    const chunks = [];
+    recorder.ondataavailable = (e) => {
+      if (e.data && e.data.size) chunks.push(e.data);
+    };
+    recorder.start();
+    return {
+      stop: () =>
+        new Promise((resolve) => {
+          recorder.onstop = () => {
+            stream.getTracks().forEach((t) => t.stop());
+            resolve(new Blob(chunks, { type: recorder.mimeType || 'audio/webm' }));
+          };
+          recorder.stop();
+        }),
+    };
   }
 
   return {
@@ -80,7 +119,9 @@ const Speech = (() => {
     stop,
     setRate,
     listen,
+    startRecording,
     supportsVoice: !!Rec,
     supportsTTS: !!synth,
+    canRecord,
   };
 })();

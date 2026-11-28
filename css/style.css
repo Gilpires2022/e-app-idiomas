@@ -73,7 +73,13 @@ h2.unit {
   padding: 16px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
 }
-.flag { font-size: 2.4rem; }
+.flag {
+  min-width: 56px;
+  text-align: center;
+  font-size: 1.3rem;
+  font-weight: 800;
+  color: var(--brand);
+}
 
 .lesson-row {
   display: flex;
@@ -198,3 +204,104 @@ h2.unit {
   25% { transform: translateX(-4px); }
   75% { transform: translateX(4px); }
 }
+
+/* Percurso e diagnóstico */
+.muted { color: var(--muted); }
+.small { font-size: 0.9rem; margin: 4px 0; }
+.level { font-size: 1.8rem; font-weight: 700; margin: 4px 0; }
+.notice {
+  margin: 10px 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #fff8e6;
+  color: #5c4500;
+}
+.card {
+  margin: 12px 0;
+  padding: 16px;
+  background: var(--card);
+  border-radius: var(--radius);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+}
+.card .btn { display: block; width: 100%; margin-top: 8px; text-align: left; }
+.comp-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid #eef1f6;
+}
+.badge {
+  flex-shrink: 0;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #eef3ff;
+  color: var(--brand);
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-align: right;
+}
+.badge.ok { background: #e8f7ee; color: var(--ok); }
+.badge.warn { background: #fff3d6; color: #8a5a00; }
+.badge.neutral { background: #eef1f6; color: var(--muted); }
+.check {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 8px 0;
+  padding: 12px;
+  background: #fff;
+  border: 2px solid #d5dbe8;
+  border-radius: 12px;
+}
+.check input { width: 20px; height: 20px; }
+.lang-cards { display: flex; flex-wrap: wrap; gap: 10px; margin: 8px 0 16px; }
+.lang-card {
+  font: inherit;
+  padding: 10px 14px;
+  border: 2px solid #d5dbe8;
+  border-radius: 12px;
+  background: #fff;
+  cursor: pointer;
+}
+.lang-card.active { border-color: var(--brand); background: #eef3ff; }
+.lang-card:disabled { opacity: 0.6; cursor: default; }
+.lang-card small { display: block; color: var(--muted); }
+.actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+.actions .btn { flex: 1; }
+.diag-top { display: flex; align-items: center; gap: 10px; }
+.diag-top .progress { flex: 1; }
+.diag-label { color: var(--muted); font-size: 0.95rem; margin: 0 0 4px; }
+
+/* ----- Perfis, idiomas e acessibilidade ----- */
+.controls { margin: 8px 0 16px; }
+.controls-label { font-size: 0.95rem; color: var(--muted); margin: 12px 0 6px; font-weight: 600; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { min-height: 44px; padding: 8px 14px; }
+.chip[aria-pressed='true'] { background: var(--brand); border-color: var(--brand); color: #fff; font-weight: 600; }
+.chip:disabled { opacity: 0.5; }
+.new-profile { display: grid; gap: 8px; margin: 12px 0; padding: 12px; border: 1px solid var(--line, #dde3ee); border-radius: 12px; }
+.new-profile input { min-height: 44px; font-size: 1rem; padding: 8px 10px; border-radius: 8px; border: 1px solid #b9c3d6; }
+.btn.danger { border-color: var(--bad); color: var(--bad); }
+.btn.small { font-size: 0.95rem; margin-top: 24px; }
+
+/* Escrita */
+.write-input { width: 100%; min-height: 96px; font-size: 1.1rem; padding: 10px; border-radius: 10px; border: 1px solid #b9c3d6; font-family: inherit; box-sizing: border-box; }
+.write-input:disabled { background: #f3f5f9; }
+
+/* Expressão oral: palavras reconhecidas e comparação com a gravação */
+.word-check { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+.word-check .chip { cursor: default; }
+.compare { display: grid; gap: 10px; margin-top: 12px; }
+.compare audio { width: 100%; }
+
+/* Foco visível para teclado e áreas de toque maiores (telemóvel) */
+:focus-visible { outline: 3px solid #f0a500; outline-offset: 2px; }
+.btn, .lesson-row, .opt { min-height: 48px; }
+.lesson-row { font-size: 1.05rem; }
+
+/* Feedback neutro (resposta guardada sem verificação) e relatório da escrita */
+.feedback.neutral { border-color: var(--brand); background: #eef3ff; }
+.write-report { margin-top: 12px; padding: 12px; border-radius: 10px; border: 1px solid #b9c3d6; background: #f7f9fc; display: grid; gap: 6px; }
+.write-report .btn { justify-self: start; }

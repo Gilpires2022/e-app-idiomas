@@ -1,0 +1,198 @@
+const vm = require('vm');
+const fs = require('fs');
+const path = require('path');
+const ROOT = path.join(__dirname, '..', 'js') + path.sep;
+const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
+
+let failures = 0;
+const ok = (cond, msg) => { if (!cond) { failures++; console.log('FALHOU:', msg); } else console.log('ok -', msg); };
+
+// ---- Ambiente simulado do browser ----
+function makeEnv(store) {
+  const localStorage = {
+    getItem: (k) => (k in store ? store[k] : null),
+    setItem: (k, v) => { store[k] = String(v); },
+  };
+  const document = { getElementById: () => null };
+  return { localStorage, document, Date, console, JSON, Math, Object, Array, String, Number, Set, Map, Promise };
+}
+
+function loadProgress(store) {
+  const ctx = makeEnv(store);
+  vm.createContext(ctx);
+  vm.runInContext(read('lessons.js') + '\n' + read('progress.js') + '\nthis.P = Progress;', ctx);
+  return ctx.P;
+}
+
+// ---- 1. Migração do progresso antigo ----
+{
+  const store = { 'e-app-idiomas:progress': JSON.stringify({ xp: 50, streak: 3, completed: { 'en-u1-l1': 1 } }) };
+  const P = loadProgress(store);
+  ok(P.data.xp === 50, 'migração: XP antigo passa para o perfil');
+  ok(P.profiles().length === 1 && P.profiles()[0].name === 'Eu', 'migração: cria o perfil "Eu"');
+  ok(P.isDone('en-u1-l1'), 'migração: lições concluídas mantidas');
+  ok('e-app-idiomas:progress' in store, 'migração: chave antiga mantida como cópia de segurança');
+}
+
+// ---- 2. Perfis isolados ----
+{
+  const store = {};
+  const P = loadProgress(store);
+  ok(P.data.xp === 0 && P.profiles()[0].name === 'Eu', 'primeira utilização: perfil "Eu" vazio');
+  P.addXp(30);
+  P.recordEvidence('en', 'vocabulary', true);
+  const id = P.createProfile('  Maria  ');
+  ok(id && P.activeProfile().name === 'Maria', 'criar perfil: nome limpo e perfil ativo');
+  ok(P.data.xp === 0 && P.evidenceFor('en').vocabulary === undefined, 'perfil novo começa vazio');
+  P.addXp(5);
+  const first = P.profiles().find((p) => p.name === 'Eu').id;
+  P.switchProfile(first);
+  ok(P.data.xp === 30, 'trocar de perfil: XP do perfil "Eu" intacto');
+  ok(P.evidenceFor('en').vocabulary.total === 1, 'trocar de perfil: evidências do perfil "Eu" intactas');
+  // Recarregar a app mantém o perfil ativo
+  const P2 = loadProgress(store);
+  ok(P2.activeProfile().name === 'Eu' && P2.data.xp === 30, 'recarregar: volta ao perfil ativo guardado');
+  ok(P.createProfile('   ') === null, 'nome vazio não cria perfil');
+  ok(P.profiles().length === 2, 'nomes vazios não entram na lista');
+}
+
+// ---- 3. Reiniciar e idioma ----
+{
+  const store = {};
+  const P = loadProgress(store);
+  P.setLang('fr');
+  ok(P.lang === 'fr', 'idioma guardado no perfil');
+  P.addXp(40);
+  P.resetActive();
+  ok(P.data.xp === 0 && P.data.lang === 'fr', 'reiniciar: apaga progresso, mantém idioma');
+  ok(P.activeProfile().name === 'Eu', 'reiniciar: mantém o nome do perfil');
+  P.setLang('xx');
+  ok(P.lang === 'en', 'idioma desconhecido volta a inglês');
+}
+
+// ---- 4. Conteúdo: validação estrutural ----
+{
+  const ctx = makeEnv({});
+  vm.createContext(ctx);
+  vm.runInContext(read('util.js') + '\n' + read('lessons.js') + '\nthis.C = COURSES; this.Comp = COMPETENCIES; this.L = LANGUAGES;', ctx);
+  const { C, Comp, L } = ctx;
+  const norm = (s) => String(s).toLowerCase().replace(/[.,!?¿¡'"’]/g, '').replace(/\s+/g, ' ').trim();
+  const comps = new Set(Comp.map((c) => c.id));
+  const ids = new Set();
+  let exCount = 0;
+  let problems = 0;
+  const bad = (msg) => { problems++; console.log('  conteúdo:', msg); };
+  for (const lang of Object.keys(C)) {
+    const course = C[lang];
+    ok(L.some((l) => l.code === lang && l.available), `idioma ${lang} marcado como disponível`);
+    for (const unit of course.units) for (const lesson of unit.lessons) {
+      ok(!ids.has(lesson.id), `id de lição único: ${lesson.id}`);
+      ids.add(lesson.id);
+      for (const ex of lesson.exercises) {
+        exCount++;
+        const where = `${lesson.id} (${ex.type}: ${ex.prompt})`;
+        if (!comps.has(ex.competency)) bad('área inexistente em ' + where);
+        if (![1, 2, 3].includes(ex.difficulty)) bad('dificuldade inválida em ' + where);
+        if (ex.type === 'choice' && !ex.options.includes(ex.answer)) bad('resposta fora das opções em ' + where);
+        if (ex.type === 'listen' && (!ex.say || !ex.options.includes(ex.answer))) bad('escuta incompleta em ' + where);
+        if (ex.type === 'order') {
+          const a = ex.answer.split(' ').sort().join(' ');
+          const w = ex.words.slice().sort().join(' ');
+          if (a !== w) bad('palavras não correspondem à resposta em ' + where);
+        }
+        if (ex.type === 'match' && ex.pairs.length < 2) bad('poucos pares em ' + where);
+        if (ex.type === 'write') {
+          if (!Array.isArray(ex.accept) || !ex.accept.length) bad('escrita sem variantes em ' + where);
+          else if (!ex.accept.map(norm).includes(norm(ex.answer))) bad('resposta modelo não aceite em ' + where);
+        }
+        if (ex.type === 'speak' && !ex.say) bad('oral sem frase em ' + where);
+        if (!['choice', 'listen', 'order', 'match', 'write', 'speak'].includes(ex.type)) bad('tipo desconhecido em ' + where);
+      }
+    }
+  }
+  ok(problems === 0, `todos os exercícios têm dados coerentes (${exCount} exercícios verificados)`);
+  const enLessons = C.en.units.flatMap((u) => u.lessons).length;
+  ok(enLessons >= 3, `inglês tem ${enLessons} lições`);
+  const writeCount = Object.values(C).flatMap((c) => c.units.flatMap((u) => u.lessons.flatMap((l) => l.exercises))).filter((e) => e.type === 'write').length;
+  ok(writeCount >= 2, `há exercícios de escrita (${writeCount})`);
+}
+
+
+// ---- 5. Resposta sem verificação e tempo de resposta ----
+{
+  const store = {};
+  const P = loadProgress(store);
+  P.recordEvidence('en', 'writing', null);
+  ok(!P.evidenceFor('en').writing, 'resposta sem verificação (null) não conta na evidência');
+  ok(P.evidenceLogFor('en', 'writing').length === 0, 'resposta sem verificação não entra no registo');
+  P.recordEvidence('en', 'writing', true, { ms: 1234.6 });
+  const entry = P.evidenceLogFor('en', 'writing')[0];
+  ok(entry && entry.ms === 1235 && entry.ok === true, 'tempo de resposta registado, sem alterar o resultado');
+}
+
+
+// ---- 6. Tentativas, estados de revisão e honestidade da interface ----
+{
+  const store = {};
+  const P = loadProgress(store);
+  P.recordEvidence('en', 'writing', false, { attempts: 3 });
+  P.recordEvidence('en', 'writing', true);
+  const log = P.evidenceLogFor('en', 'writing');
+  ok(log[0].attempts === 3, 'tentativas registadas quando fornecidas');
+  ok(log[1].attempts === undefined, 'registos sem tentativas não recebem valor inventado');
+  // Dados antigos (sem campo attempts) continuam válidos
+  const legacy = { 'e-app-idiomas:progress': JSON.stringify({ evidenceLog: [{ lang: 'en', competency: 'reading', ok: true, at: 1 }] }) };
+  const P2 = loadProgress(legacy);
+  ok(P2.evidenceLogFor('en', 'reading').length === 1 && P2.evidenceLogFor('en', 'reading')[0].attempts === undefined,
+    'registos antigos carregam sem tentativas');
+}
+{
+  const ctx = makeEnv({});
+  vm.createContext(ctx);
+  vm.runInContext(read('util.js') + '\n' + read('lessons.js') + '\nthis.C = COURSES; this.RS = REVIEW_STATES;', ctx);
+  ok(Object.keys(ctx.RS).join(',') === 'rascunho,por-validar,revisto,validado,necessita-de-correcao', 'estados de revisão definidos');
+  for (const lang of ['en', 'fr', 'es']) {
+    ok(ctx.C[lang].review && ctx.C[lang].review.status === 'por-validar', `${lang} marcado como "por validar"`);
+  }
+}
+{
+  // A interface não pode referir pistas (função excluída do projeto)
+  const fs2 = require('fs');
+  const dirFiles = fs2.readdirSync(ROOT).filter((f) => f.endsWith('.js')).map((f) => fs2.readFileSync(path.join(ROOT, f), 'utf8'));
+  const html = fs2.readFileSync(path.join(ROOT, '..', 'index.html'), 'utf8');
+  const hasHint = [...dirFiles, html].some((t) => /pista|dica de ajuda|pedir ajuda/i.test(t));
+  ok(!hasHint, 'sem referências a pistas na interface');
+}
+
+
+// ---- 7. Nome do perfil no primeiro arranque ----
+{
+  const store = {};
+  const P = loadProgress(store);
+  ok(P.needsName() === true && P.activeProfile().name === 'Eu', 'perfil inicial pede o nome');
+  ok(P.renameActive('   ') === false && P.needsName() === true, 'nome vazio não é aceite');
+  ok(P.renameActive('  Lúcia  ') === true, 'nome é guardado');
+  ok(P.activeProfile().name === 'Lúcia' && P.needsName() === false, 'perfil passa a ter o nome da pessoa');
+  const P2 = loadProgress(store);
+  ok(P2.activeProfile().name === 'Lúcia' && P2.needsName() === false, 'nome mantém-se após recarregar');
+}
+{
+  // Dados antigos: perfil "Eu" sem campo named pede nome; perfil com outro nome não pede
+  const store = {
+    'e-app-idiomas:profiles': JSON.stringify({ active: 'p1', list: [{ id: 'p1', name: 'Eu', createdAt: 1 }, { id: 'p2', name: 'Maria', createdAt: 2 }] }),
+    'e-app-idiomas:profile:p1': JSON.stringify({ xp: 5 }),
+  };
+  const P = loadProgress(store);
+  ok(P.needsName() === true, 'perfil "Eu" antigo pede o nome');
+  ok(P.switchProfile('p2') && P.needsName() === false, 'perfil antigo com nome não pede o nome');
+  ok(P.switchProfile('p1') && P.data.xp === 5, 'dados do perfil antigo mantidos');
+}
+{
+  const store = {};
+  const P = loadProgress(store);
+  P.createProfile('Ana');
+  ok(P.needsName() === false, 'perfil criado com nome não pede o nome');
+}
+
+console.log(failures ? `\n${failures} falha(s)` : '\nTodos os testes passaram');
+process.exit(failures ? 1 : 0);
