@@ -10,7 +10,7 @@ const Conversation = (() => {
     container.innerHTML = `
       <div class="conv">
         <div class="avatar-slot"></div>
-        <div class="chat"></div>
+        <div class="chat" role="log" aria-live="polite" aria-label="Conversa"></div>
         <div class="hint"></div>
         <div class="controls">
           <select class="speed" aria-label="Velocidade da voz">
@@ -21,7 +21,7 @@ const Conversation = (() => {
           <button class="btn primary mic" type="button">🎤 Falar</button>
         </div>
         <form class="typing">
-          <input type="text" placeholder="Ou escreve aqui..." autocomplete="off">
+          <input type="text" placeholder="Ou escreve aqui..." autocomplete="off" aria-label="A tua resposta">
           <button class="btn primary" type="submit">Enviar</button>
         </form>
       </div>`;

@@ -104,7 +104,8 @@ h2.unit {
 .btn:disabled { opacity: 0.5; cursor: default; }
 .btn.primary { background: var(--clay); border-color: var(--clay); color: #fff; }
 .btn.primary:hover { background: #8a3216; border-color: #8a3216; }
-.btn.back { border: none; background: none; font-size: 1.2rem; color: var(--muted); padding: var(--s1) var(--s2); min-height: 48px; }
+.btn.back { border: none; background: none; font-size: 1.2rem; color: var(--muted); padding: var(--s1) var(--s2); min-height: 48px; min-width: 48px; }
+.lesson-progress { margin: var(--s1) 0 var(--s3); color: var(--muted); font-size: 0.9rem; font-variant-numeric: tabular-nums; }
 .btn.opt { display: block; width: 100%; text-align: left; margin: var(--s2) 0; font-size: 1.05rem; font-weight: 500; }
 .btn.opt.right { border: 2px solid var(--olive); background: var(--olive-soft); }
 .btn.opt.wrong { border: 2px solid var(--red); background: var(--red-soft); }

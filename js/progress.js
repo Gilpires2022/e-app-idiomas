@@ -226,8 +226,9 @@ const Progress = (() => {
   function render() {
     const xp = document.getElementById('xp');
     const streak = document.getElementById('streak');
-    if (xp) xp.textContent = `⭐ ${data.xp} XP`;
-    if (streak) streak.textContent = `🔥 ${data.streak}`;
+    // Os emojis são decorativos; o leitor de ecrã lê o texto ("3 dias seguidos", "40 pontos de experiência").
+    if (xp) xp.innerHTML = `<span aria-hidden="true">⭐</span> ${data.xp}<span aria-hidden="true"> XP</span><span class="sr-only"> pontos de experiência</span>`;
+    if (streak) streak.innerHTML = `<span aria-hidden="true">🔥</span> ${data.streak}<span class="sr-only"> ${data.streak === 1 ? 'dia seguido' : 'dias seguidos'}</span>`;
   }
 
   return {

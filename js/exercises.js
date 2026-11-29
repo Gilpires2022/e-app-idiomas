@@ -23,7 +23,11 @@ const Exercises = (() => {
   // Mostra o exercício dentro de "container" e chama onAnswer(ok) quando o aluno clica em Continuar.
   function render(ex, lang, container, onAnswer) {
     container.innerHTML = '';
-    container.appendChild(el('h2', 'prompt', ex.prompt));
+    // O enunciado é o título do ecrã e recebe o foco quando o exercício aparece,
+    // para teclado e leitores de ecrã não ficarem perdidos no topo da página.
+    const prompt = el('h1', 'prompt', ex.prompt);
+    prompt.tabIndex = -1;
+    container.appendChild(prompt);
     const body = el('div', 'body');
     const feedback = el('div', 'feedback');
     // O retorno é anunciado pelos leitores de ecrã quando aparece.
@@ -72,6 +76,7 @@ const Exercises = (() => {
       speak: buildSpeak,
     };
     builders[ex.type](ex, lang, body, done);
+    if (!answered) prompt.focus({ preventScroll: true });
   }
 
   function buildChoice(ex, lang, body, done) {
@@ -118,6 +123,7 @@ const Exercises = (() => {
       ex.words.forEach((w, i) => {
         if (chosen.includes(i)) return;
         const b = el('button', 'chip', w);
+        b.lang = lang;
         b.onclick = () => {
           chosen.push(i);
           redraw();
@@ -126,6 +132,7 @@ const Exercises = (() => {
       });
       chosen.forEach((i) => {
         const b = el('button', 'chip used', ex.words[i]);
+        b.lang = lang;
         b.onclick = () => {
           chosen.splice(chosen.indexOf(i), 1);
           redraw();

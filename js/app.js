@@ -279,11 +279,15 @@
       bar.setAttribute('aria-valuemin', '0');
       bar.setAttribute('aria-valuemax', String(total));
       bar.setAttribute('aria-valuenow', String(index));
+      bar.setAttribute('aria-valuetext', `Exercício ${index + 1} de ${total}`);
       const fill = el('div', 'fill');
       fill.style.width = (index / total) * 100 + '%';
       bar.appendChild(fill);
+      // O progresso também em texto, à vista.
+      const label = el('p', 'lesson-progress', `Exercício ${index + 1} de ${total}`);
+      label.setAttribute('aria-hidden', 'true');
       const exerciseBox = el('div', 'exercise');
-      screen.append(back, bar, exerciseBox);
+      screen.append(back, bar, label, exerciseBox);
       const ex = lesson.exercises[index];
       Exercises.render(ex, lang, exerciseBox, (ok, meta) => {
         if (ok) correct++;
