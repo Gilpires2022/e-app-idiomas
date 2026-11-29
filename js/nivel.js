@@ -1,6 +1,6 @@
 // Teste de nível por blocos: a lógica, sem ecrã (o ecrã está em js/placement.js).
 //
-// 1. Base A1: até 2 perguntas por área, só nas áreas que o idioma tem.
+// 1. Base A1 (mostrada como "Nível A1"): até 2 perguntas por área, só nas áreas que o idioma tem.
 //    Respostas saltadas ou sem verificação (ok === null) não contam.
 //    Menos de 50% certas: Pré-A1. De 50% a 69%: A1 em consolidação. Em ambos os casos o teste acaba.
 //    70% ou mais: A1, e começa a subida.
@@ -147,7 +147,7 @@ const LevelTest = (() => {
   }
 
   function progress(s) {
-    if (s.phase === 'base') return { label: `Base · pergunta ${s.i + 1} de ${s.base.length}`, now: s.i, max: s.base.length };
+    if (s.phase === 'base') return { label: `Nível A1 · pergunta ${s.i + 1} de ${s.base.length}`, now: s.i, max: s.base.length };
     if (s.phase === 'block') return { label: `Nível ${s.level} · pergunta ${s.bi + 1} de ${s.block.length}`, now: s.bi, max: s.block.length };
     return null;
   }

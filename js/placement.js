@@ -301,7 +301,18 @@ const Placement = (() => {
       const go = el('button', 'btn primary', 'Continuar o diagnóstico');
       go.onclick = () => runDiagnostic(lang, true);
       const restart = el('button', 'btn', 'Recomeçar do início');
-      restart.onclick = () => runDiagnostic(lang, false);
+      // Confirmação na própria página (sem janela do browser): recomeçar perde o sítio da pausa.
+      restart.onclick = () => {
+        resume.innerHTML = '';
+        const q = el('p', '', 'Recomeçar perde o sítio onde paraste. As respostas já dadas continuam guardadas. Queres mesmo recomeçar?');
+        q.tabIndex = -1;
+        const yes = el('button', 'btn primary', 'Sim, recomeçar');
+        yes.onclick = () => runDiagnostic(lang, false);
+        const no = el('button', 'btn', 'Não, manter a pausa');
+        no.onclick = () => showPlan(lang);
+        resume.append(q, yes, no);
+        q.focus({ preventScroll: true });
+      };
       resume.append(go, restart);
       wrap.appendChild(resume);
     }
@@ -424,12 +435,32 @@ const Placement = (() => {
     function step() {
       if (state.phase === 'done') {
         Progress.clearDiagnosticPos(lang);
-        const res = LevelTest.result(state);
-        return askSelf(lang, skipped, () => showResults(lang, skipped, res));
+        return showFinished(LevelTest.result(state));
       }
       save();
       if (state.phase === 'checkpoint') return showCheckpoint();
       showQuestion();
+    }
+
+    // Fim do teste: um momento próprio, com o nível, antes da pergunta sobre as áreas a praticar.
+    function showFinished(res) {
+      const screen = screenEl();
+      screen.innerHTML = '';
+      const wrap = el('section', 'checkpoint');
+      const title = el('h1', '', 'Teste terminado');
+      title.tabIndex = -1;
+      wrap.appendChild(title);
+      wrap.appendChild(
+        el('p', '', res.level ? `O teu nível estimado é ${res.level}.` : 'Não houve respostas suficientes para estimar um nível.')
+      );
+      wrap.appendChild(
+        el('p', 'muted small', 'Antes de veres os resultados, uma pergunta rápida: em que áreas gostarias de praticar mais? Podes avançar sem escolher.')
+      );
+      const go = el('button', 'btn primary', 'Continuar');
+      go.onclick = () => askSelf(lang, skipped, () => showResults(lang, skipped, res));
+      wrap.appendChild(go);
+      screen.appendChild(wrap);
+      title.focus({ preventScroll: true });
     }
 
     // Barra de topo: "Pausar" e o progresso, também em texto.
@@ -508,6 +539,7 @@ const Placement = (() => {
       const screen = screenEl();
       screen.innerHTML = '';
       const wrap = el('section', 'checkpoint');
+      screen.appendChild(topBar()); // "Pausar" também aqui
       wrap.appendChild(el('h1', '', `Chegaste a ${state.reached}`));
       wrap.appendChild(
         el('p', '', `Acertaste ${state.bOk} de ${state.bi} perguntas de ${state.reached}. Queres tentar o ${state.next}? São mais até ${LevelTest.BLOCK_SIZE} perguntas.`)

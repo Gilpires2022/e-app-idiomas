@@ -113,7 +113,7 @@ const run = (s, answers) => answers.reduce((st, ok) => LT.answer(st, ok, pools),
   const copy = JSON.parse(JSON.stringify(s));
   check(LT.current(copy) === LT.current(s) && copy.v === LT.VERSION, 'o estado sobrevive a JSON (pausa e retoma)');
   check(LT.progress(copy).label === 'Nível A2 · pergunta 2 de 4', 'progresso em texto dentro de um bloco');
-  check(LT.progress(LT.start(base12, levels)).label === 'Base · pergunta 1 de 12', 'progresso em texto na base');
+  check(LT.progress(LT.start(base12, levels)).label === 'Nível A1 · pergunta 1 de 12', 'progresso em texto na base');
 }
 
 // 9. Conteúdo real: níveis disponíveis por idioma (escolha e ouvir publicadas)

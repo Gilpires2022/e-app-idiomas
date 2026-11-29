@@ -32,7 +32,7 @@ Para cada passo, anotar: **passou / falhou / não consegui fazer**, e uma descri
 
 1. Num perfil novo, depois do nome, confirmar que aparece "Queres ver o teu nível?" com o número de perguntas, "Começar o teste" e "Saltar por agora".
 2. Em inglês, abrir "Meu percurso e diagnóstico". Confirmar que "Fazer diagnóstico" está ativo e que a página diz "entre 12 e 28 perguntas e vai até C1".
-3. Iniciar o diagnóstico. Confirmar que o progresso aparece em texto ("Base · pergunta 1 de 12"). Na fala, "Prefiro não falar agora" não conta como erro.
+3. Iniciar o diagnóstico. Confirmar que o progresso aparece em texto ("Nível A1 · pergunta 1 de 12"). Na fala, "Prefiro não falar agora" não conta como erro.
 4. Acertar 70% ou mais na base. Confirmar que aparece "Nível A2 · pergunta 1 de 4". Acertar 3 de 4 e confirmar o ponto de paragem "Chegaste a A2", com "Continuar para B1" e "Parar aqui".
 5. No meio de um bloco, carregar em "Pausar". Recarregar a página, abrir o percurso e confirmar que "Continuar o diagnóstico" está no topo e retoma na mesma pergunta.
 6. Errar 2 perguntas num bloco. Confirmar que o teste acaba e que o resultado é o nível anterior, com a frase sobre o nível, a confiança ("baixa" ou "média") e "Neste idioma, o teste vai até C1".
