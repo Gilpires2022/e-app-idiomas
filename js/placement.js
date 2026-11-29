@@ -132,24 +132,16 @@ const Placement = (() => {
     });
   }
 
-  // Estimativa global. Só usa níveis até ao CONTENT_LEVEL, porque é o que o conteúdo cobre.
-  function estimateLevel(lang) {
-    const ev = Progress.evidenceFor(lang);
-    let correct = 0;
-    let total = 0;
-    Object.values(ev).forEach((e) => {
-      correct += e.correct;
-      total += e.total;
-    });
-    if (!total) return { level: null, confidence: 'nenhuma', total: 0 };
-    const rate = correct / total;
-    let level;
-    if (rate >= 0.8) level = `${CONTENT_LEVEL} (consolidado)`;
-    else if (rate >= 0.5) level = `${CONTENT_LEVEL} (em consolidação)`;
-    else level = `Pré-${CONTENT_LEVEL} (a começar)`;
-    const confidence = total >= 20 ? 'alta' : total >= 10 ? 'média' : 'baixa';
-    return { level, confidence, total };
-  }
+  // O que cada nível do QECR quer dizer, numa frase. Aparece junto à estimativa.
+  const LEVEL_MEANING = {
+    'Pré-A1': 'Pré-A1 quer dizer que ainda estás antes do primeiro nível do QECR. As lições começam aí.',
+    'A1-': 'A1 é o primeiro nível do QECR: perceber e usar frases simples do dia a dia. Ainda estás a consolidá-lo.',
+    A1: 'A1 é o primeiro nível do QECR: perceber e usar frases simples do dia a dia.',
+    A2: 'A2: comunicar em situações simples e habituais, sobre temas do dia a dia.',
+    B1: 'B1: lidar com a maior parte das situações de viagem e falar de temas conhecidos.',
+    B2: 'B2: conversar com alguma fluência e perceber textos mais complexos.',
+    C1: 'C1: usar a língua com flexibilidade, em contextos sociais, de estudo e de trabalho.',
+  };
 
   // Áreas por prioridade: primeiro o que precisa de prática, depois o que falta observar.
   const PRIORITY = {
@@ -171,30 +163,78 @@ const Placement = (() => {
       .map((row) => ({ row, lessons: lessonsFor(lang, row.competency.id) }));
   }
 
-  // Todos os exercícios do diagnóstico, do mais simples para o mais difícil.
-  function diagnosticQueue(lang) {
-    const items = itemsByCompetency(lang);
-    return Object.values(items)
-      .flat()
-      .sort((a, b) => (a.difficulty || 1) - (b.difficulty || 1));
+  // Perguntas do teste de nível (a lógica está em js/nivel.js):
+  //   base  - exercícios das lições de nível A1 (ou sem nível, que são A1), até 2 por área;
+  //   blocos - perguntas publicadas do banco, de escolha e de ouvir, de A2 a C1.
+  // Cada pergunta tem uma chave estável ("L:lição#posição" ou "B:id"), para o teste poder ser retomado.
+  function levelTestPools(lang) {
+    const lookup = {};
+    const byArea = {};
+    const course = COURSES[lang];
+    if (course) {
+      course.units.forEach((unit) =>
+        unit.lessons.forEach((lesson) =>
+          (lesson.exercises || []).forEach((ex, idx) => {
+            if (!ex.competency) return;
+            if (ex.level && ex.level !== 'A1' && ex.level !== 'Pré-A1') return;
+            const key = `L:${lesson.id}#${idx}`;
+            lookup[key] = { ...ex, lesson };
+            (byArea[ex.competency] = byArea[ex.competency] || []).push({ key, difficulty: ex.difficulty || 1 });
+          })
+        )
+      );
+    }
+    Object.values(byArea).forEach((list) => list.sort((a, b) => a.difficulty - b.difficulty));
+    const poolsByLevel = {};
+    if (typeof Bank !== 'undefined') {
+      LevelTest.CLIMB.forEach((level) => {
+        poolsByLevel[level] = Bank.eligible({ lang, level })
+          .filter((i) => i.type === 'choice' || i.type === 'listen')
+          .map((i) => {
+            const key = 'B:' + i.id;
+            lookup[key] = i;
+            return { key, type: i.type };
+          });
+      });
+    }
+    const base = LevelTest.pickBase(byArea, COMPETENCIES.map((c) => c.id));
+    const levels = LevelTest.climbLevels(poolsByLevel);
+    return { base, poolsByLevel, levels, lookup, min: base.keys.length, max: base.keys.length + levels.length * LevelTest.BLOCK_SIZE };
   }
 
-  // Pausa guardada que ainda serve: só se o conteúdo do diagnóstico não mudou entretanto.
-  function resumableDiagnostic(lang, queue = diagnosticQueue(lang)) {
+  // Pausa guardada que ainda serve: do formato atual, por acabar, e com todas as perguntas ainda existentes.
+  function resumableDiagnostic(lang, pools = levelTestPools(lang)) {
     const pos = Progress.diagnosticPosFor(lang);
-    if (!pos || pos.length !== queue.length || pos.index <= 0 || pos.index >= queue.length) return null;
+    if (!pos || pos.v !== LevelTest.VERSION || !['base', 'block', 'checkpoint'].includes(pos.phase)) return null;
+    if (pos.phase === 'base' && pos.i === 0) return null;
+    const keys = [...(pos.base || []), ...(pos.block || [])];
+    if (keys.some((k) => !pools.lookup[k])) return null;
     return pos;
   }
 
-  // Diagnóstico só começa se cada área tiver pelo menos 2 exercícios neste idioma.
-  const MIN_ITEMS_PER_AREA = 2;
-  function diagnosticReady(lang) {
+  // Texto curto de onde ficou uma pausa.
+  function pauseLabel(pos) {
+    if (pos.phase === 'checkpoint') return `alcançaste ${pos.reached}, falta decidir se continuas para ${pos.next}`;
+    const p = LevelTest.progress(pos);
+    return p ? p.label.charAt(0).toLowerCase() + p.label.slice(1) : '';
+  }
+
+  // O diagnóstico precisa de um curso validado e de perguntas suficientes na base.
+  function diagnosticReady(lang, pools = levelTestPools(lang)) {
     if (!courseValidated(lang)) {
-      return { ok: false, missing: [], reason: 'o conteúdo deste idioma ainda está em validação' };
+      return { ok: false, reason: 'o conteúdo deste idioma ainda está em validação' };
     }
-    const items = itemsByCompetency(lang);
-    const missing = COMPETENCIES.filter((c) => (items[c.id] || []).length < MIN_ITEMS_PER_AREA).map((c) => c.label);
-    return { ok: missing.length === 0, missing, reason: `faltam exercícios suficientes em ${missing.join(', ')}` };
+    if (pools.base.keys.length < LevelTest.MIN_BASE) {
+      return { ok: false, reason: 'ainda não há perguntas suficientes para um teste de nível' };
+    }
+    return { ok: true, reason: '' };
+  }
+
+  // Tamanho do teste, para o anunciar antes de começar.
+  function testSize(lang = Progress.lang) {
+    const pools = levelTestPools(lang);
+    const ready = diagnosticReady(lang, pools);
+    return { ready: ready.ok, reason: ready.reason, min: pools.min, max: pools.max, top: pools.levels[pools.levels.length - 1] || 'A1' };
   }
 
   function rowFor(r) {
@@ -220,21 +260,23 @@ const Placement = (() => {
     return row;
   }
 
+  // Cartão da estimativa, a partir do resultado guardado do teste de nível.
   function estimateCard(est) {
     const card = el('div', 'card');
-    if (!est.total) {
-      card.appendChild(el('p', '', 'Ainda não há respostas suficientes para estimar um nível.'));
+    if (!est || !est.level) {
+      card.appendChild(el('p', '', 'Não houve respostas suficientes para estimar um nível.'));
       return card;
     }
-    card.appendChild(el('p', 'muted', 'Estimativa inicial (QECR / CEFR, só indicativa)'));
+    card.appendChild(el('p', 'muted', 'Nível estimado (QECR, só indicativo)'));
     card.appendChild(el('p', 'level', est.level));
-    card.appendChild(el('p', 'muted small', `Confiança: ${est.confidence} · ${est.total} respostas analisadas`));
+    const meaning = LEVEL_MEANING[est.code];
+    if (meaning) card.appendChild(el('p', 'small', meaning));
+    if (est.confidence && est.total) {
+      card.appendChild(el('p', 'muted small', `Confiança: ${est.confidence} · ${est.total} respostas contadas`));
+    }
+    const reach = est.top ? ` Neste idioma, o teste vai até ${est.top}.` : '';
     card.appendChild(
-      el(
-        'p',
-        'muted small',
-        `Esta é uma estimativa baseada nos exercícios realizados, não uma certificação oficial. Por agora, a estimativa só distingue níveis até ${CONTENT_LEVEL}, mesmo que já existam lições de níveis superiores.`
-      )
+      el('p', 'muted small', `É uma estimativa a partir de um teste curto, não uma certificação oficial.${reach}`)
     );
     return card;
   }
@@ -248,6 +290,21 @@ const Placement = (() => {
     back.onclick = ctx.onHome;
     wrap.append(back, el('h1', '', 'O meu percurso'));
     if (notice) wrap.appendChild(el('p', 'notice', notice));
+
+    // Diagnóstico em pausa: retomar fica logo no topo, não no fim da página.
+    const pools = levelTestPools(lang);
+    const ready = diagnosticReady(lang, pools);
+    const paused = ready.ok ? resumableDiagnostic(lang, pools) : null;
+    if (paused) {
+      const resume = el('div', 'card resume-card');
+      if (!notice) resume.appendChild(el('p', '', `Tens um diagnóstico em pausa: ${pauseLabel(paused)}.`));
+      const go = el('button', 'btn primary', 'Continuar o diagnóstico');
+      go.onclick = () => runDiagnostic(lang, true);
+      const restart = el('button', 'btn', 'Recomeçar do início');
+      restart.onclick = () => runDiagnostic(lang, false);
+      resume.append(go, restart);
+      wrap.appendChild(resume);
+    }
 
     const langs = el('div', 'lang-cards');
     LANGUAGES.forEach((l) => {
@@ -265,8 +322,8 @@ const Placement = (() => {
     });
     wrap.appendChild(langs);
 
-    const est = estimateLevel(lang);
-    if (est.total) wrap.appendChild(estimateCard(est));
+    const placement = Progress.placementFor(lang);
+    if (placement && placement.level) wrap.appendChild(estimateCard(placement));
 
     wrap.appendChild(el('h2', 'unit', 'Áreas'));
     const rows = assess(lang);
@@ -298,33 +355,22 @@ const Placement = (() => {
     wrap.appendChild(
       el('p', 'muted small', 'O diagnóstico é opcional. Podes usar as lições a qualquer momento.')
     );
-    const ready = diagnosticReady(lang);
     if (!ready.ok) {
       wrap.appendChild(
         el('p', 'notice', `O diagnóstico ainda não está disponível neste idioma: ${ready.reason}. Podes indicar as áreas que queres praticar.`)
       );
     }
     const actions = el('div', 'actions');
-    const paused = ready.ok ? resumableDiagnostic(lang) : null;
-    // O teste rápido também guarda uma estimativa, mas não é o diagnóstico completo.
-    const placement = Progress.placementFor(lang);
-    const hasFullDiagnostic = placement && placement.confidence !== 'teste-rapido';
-    const diag = el(
-      'button',
-      'btn primary',
-      paused
-        ? `Continuar o diagnóstico (pergunta ${paused.index + 1} de ${paused.length})`
-        : hasFullDiagnostic
-          ? 'Atualizar diagnóstico'
-          : 'Fazer diagnóstico'
-    );
-    diag.onclick = () => runDiagnostic(lang, true);
-    diag.disabled = !ready.ok;
-    actions.appendChild(diag);
-    if (paused) {
-      const restart = el('button', 'btn', 'Recomeçar do início');
-      restart.onclick = () => runDiagnostic(lang, false);
-      actions.appendChild(restart);
+    if (!paused) {
+      // Só um teste de nível completo conta como diagnóstico feito (o antigo teste rápido não).
+      const hasFullDiagnostic = placement && placement.confidence !== 'teste-rapido';
+      const diag = el('button', 'btn primary', hasFullDiagnostic ? 'Atualizar diagnóstico' : 'Fazer diagnóstico');
+      diag.onclick = () => runDiagnostic(lang, false);
+      diag.disabled = !ready.ok;
+      actions.appendChild(diag);
+      if (ready.ok) {
+        wrap.appendChild(el('p', 'muted small', `O diagnóstico tem entre ${pools.min} e ${pools.max} perguntas e vai até ${pools.levels[pools.levels.length - 1] || 'A1'}.`));
+      }
     }
     const selfBtn = el('button', 'btn', 'Indicar áreas a praticar');
     selfBtn.onclick = () =>
@@ -337,56 +383,84 @@ const Placement = (() => {
     screen.appendChild(wrap);
   }
 
-  // Diagnóstico: apresenta os exercícios do mais simples para o mais difícil.
-  // Cada resposta é guardada logo, e a posição também: "Pausar" e "Continuar" retomam na mesma pergunta.
+  // Diagnóstico: teste de nível por blocos (regras em js/nivel.js).
+  // Cada resposta é guardada logo, e o estado do teste também: "Pausar" e "Continuar" retomam no mesmo sítio.
   // Com resume=false, recomeça do início.
   function runDiagnostic(lang, resume = true) {
-    const ready = diagnosticReady(lang);
+    const pools = levelTestPools(lang);
+    const ready = diagnosticReady(lang, pools);
     if (!ready.ok) {
       return showPlan(lang, `O diagnóstico ainda não está disponível neste idioma: ${ready.reason}.`);
     }
-    const queue = diagnosticQueue(lang);
-    const saved = resume ? resumableDiagnostic(lang, queue) : null;
-    if (!resume) Progress.clearDiagnosticPos(lang);
-    const skipped = new Set(saved ? saved.skipped || [] : []);
-    let i = saved ? saved.index : 0;
+    let state = resume ? resumableDiagnostic(lang, pools) : null;
+    if (!state) {
+      Progress.clearDiagnosticPos(lang);
+      state = LevelTest.start(pools.base.keys, pools.levels);
+    }
+    // Áreas sem perguntas neste idioma entram como "não avaliadas nesta sessão".
+    const skipped = new Set([
+      ...(state.skipped || []),
+      ...COMPETENCIES.filter((c) => !pools.base.areas.includes(c.id)).map((c) => c.id),
+    ]);
 
-    function next() {
-      if (i >= queue.length) {
+    const save = () => Progress.saveDiagnosticPos(lang, { ...state, skipped: [...skipped] });
+    const advance = (ok) => {
+      state = LevelTest.answer(state, ok, pools.poolsByLevel);
+      step();
+    };
+
+    function step() {
+      if (state.phase === 'done') {
         Progress.clearDiagnosticPos(lang);
-        return askSelf(lang, skipped);
+        const res = LevelTest.result(state);
+        return askSelf(lang, skipped, () => showResults(lang, skipped, res));
       }
-      Progress.saveDiagnosticPos(lang, { index: i, length: queue.length, skipped: [...skipped] });
-      const ex = queue[i];
-      const shownAt = Date.now();
-      const screen = screenEl();
-      screen.innerHTML = '';
+      save();
+      if (state.phase === 'checkpoint') return showCheckpoint();
+      showQuestion();
+    }
 
+    // Barra de topo: "Pausar" e o progresso, também em texto.
+    function topBar() {
       const top = el('div', 'diag-top');
       const pause = el('button', 'btn back', 'Pausar');
       pause.onclick = () =>
-        showPlan(
-          lang,
-          `Diagnóstico em pausa na pergunta ${i + 1} de ${queue.length}. As respostas já dadas ficam guardadas, e podes continuar daqui quando quiseres.`
-        );
-      const bar = el('div', 'progress');
-      const fill = el('div', 'fill');
-      fill.style.width = (i / queue.length) * 100 + '%';
-      bar.appendChild(fill);
-      top.append(pause, bar);
+        showPlan(lang, `Diagnóstico em pausa: ${pauseLabel(state)}. As respostas já dadas ficam guardadas, e podes continuar daqui quando quiseres.`);
+      top.appendChild(pause);
+      const p = LevelTest.progress(state);
+      if (p) {
+        const bar = el('div', 'progress');
+        bar.setAttribute('role', 'progressbar');
+        bar.setAttribute('aria-valuemin', '0');
+        bar.setAttribute('aria-valuemax', String(p.max));
+        bar.setAttribute('aria-valuenow', String(p.now));
+        bar.setAttribute('aria-valuetext', p.label);
+        const fill = el('div', 'fill');
+        fill.style.width = (p.now / p.max) * 100 + '%';
+        bar.appendChild(fill);
+        top.append(bar, el('p', 'diag-progress', p.label));
+      }
+      return top;
+    }
+
+    function showQuestion() {
+      const ex = pools.lookup[LevelTest.current(state)];
+      if (!ex) return advance(null); // pergunta que deixou de existir: segue sem contar
+      const shownAt = Date.now();
+      const screen = screenEl();
+      screen.innerHTML = '';
 
       const box = el('div', 'exercise');
       const area = COMPETENCIES.find((c) => c.id === ex.competency);
       box.appendChild(el('p', 'diag-label', 'Área: ' + (area ? area.label : '')));
       const body = el('div');
       box.appendChild(body);
-      screen.append(top, box);
+      screen.append(topBar(), box);
 
       const render = () =>
         Exercises.render(ex, lang, body, (ok, meta) => {
           Progress.recordEvidence(lang, ex.competency, ok, { ms: Date.now() - shownAt, attempts: meta.attempts });
-          i++;
-          next();
+          advance(ok);
         });
 
       if (ex.type === 'speak') {
@@ -396,23 +470,19 @@ const Placement = (() => {
             el('p', 'notice', 'Este browser não tem reconhecimento de voz, por isso a expressão oral não foi avaliada.')
           );
           const cont = el('button', 'btn primary', 'Continuar');
-          cont.onclick = () => {
-            i++;
-            next();
-          };
+          cont.onclick = () => advance(null);
           body.appendChild(cont);
           return;
         }
         body.appendChild(
-          el('p', 'notice', 'Esta parte avalia a expressão oral com o microfone. Se preferires, podes saltá-la. Para reconhecer a fala, o navegador pode processar o áudio no dispositivo ou enviá-lo ao seu próprio serviço de reconhecimento. A aplicação não controla esta escolha. Se preferires não usar o microfone, podes responder por escrito.')
+          el('p', 'notice', 'Esta parte avalia a expressão oral com o microfone. Se preferires, podes saltá-la, e isso não conta como erro.')
         );
         const use = el('button', 'btn primary', 'Usar o microfone');
         use.onclick = render;
         const skip = el('button', 'btn', 'Prefiro não falar agora');
         skip.onclick = () => {
           skipped.add(ex.competency);
-          i++;
-          next();
+          advance(null);
         };
         body.append(use, skip);
         return;
@@ -421,7 +491,34 @@ const Placement = (() => {
       render();
     }
 
-    next();
+    // Entre níveis: o aluno escolhe se tenta o seguinte ou para com o nível alcançado.
+    function showCheckpoint() {
+      const screen = screenEl();
+      screen.innerHTML = '';
+      const wrap = el('section', 'checkpoint');
+      wrap.appendChild(el('h1', '', `Chegaste a ${state.reached}`));
+      wrap.appendChild(
+        el('p', '', `Acertaste ${state.bOk} de ${state.bi} perguntas de ${state.reached}. Queres tentar o ${state.next}? São mais até ${LevelTest.BLOCK_SIZE} perguntas.`)
+      );
+      wrap.appendChild(el('p', 'muted small', `Se parares aqui, o resultado fica ${state.reached}.`));
+      const actions = el('div', 'actions');
+      const go = el('button', 'btn primary', `Continuar para ${state.next}`);
+      go.onclick = () => {
+        state = LevelTest.continueClimb(state, pools.poolsByLevel);
+        step();
+      };
+      const stop = el('button', 'btn', 'Parar aqui');
+      stop.onclick = () => {
+        state = LevelTest.stop(state);
+        step();
+      };
+      actions.append(go, stop);
+      wrap.appendChild(actions);
+      screen.appendChild(wrap);
+      go.focus({ preventScroll: true });
+    }
+
+    step();
   }
 
   // Autoavaliação: o utilizador escolhe as áreas que quer praticar. As opções de incerteza não contam
@@ -466,16 +563,23 @@ const Placement = (() => {
   }
 
   // Resultados: estimativa, comparação por área e próximos passos.
-  function showResults(lang, skipped = new Set()) {
-    const est = estimateLevel(lang);
+  // "res" é o resultado do teste de nível; sem ele usa a estimativa já guardada.
+  function showResults(lang, skipped = new Set(), res = null) {
+    let est = Progress.placementFor(lang);
+    if (res) {
+      est = {
+        date: Date.now(),
+        level: res.level,
+        code: res.code,
+        confidence: res.confidence,
+        total: res.total,
+        top: res.top,
+        method: 'niveis',
+        skipped: [...skipped],
+      };
+      if (res.level) Progress.savePlacement(lang, est);
+    }
     const rows = assess(lang);
-    Progress.savePlacement(lang, {
-      date: Date.now(),
-      level: est.level,
-      confidence: est.confidence,
-      total: est.total,
-      skipped: [...skipped],
-    });
 
     const screen = screenEl();
     screen.innerHTML = '';
@@ -492,7 +596,10 @@ const Placement = (() => {
     wrap.appendChild(el('h2', 'unit', 'Por área'));
     rows.forEach((r) => wrap.appendChild(rowFor(r)));
 
-    const pending = rows.filter((r) => ['sem-evidencia', 'nao-avaliado', 'sem-conteudo'].includes(r.status));
+    // Uma área saltada nesta sessão aparece só uma vez (como "não avaliada nesta sessão").
+    const pending = rows.filter(
+      (r) => ['sem-evidencia', 'nao-avaliado', 'sem-conteudo'].includes(r.status) && !skipped.has(r.competency.id)
+    );
     const notYet = [
       ...pending.map((r) =>
         r.status === 'sem-conteudo'
@@ -531,5 +638,11 @@ const Placement = (() => {
     showPlan(Progress.lang);
   }
 
-  return { open };
+  // Primeiro arranque: começa o teste diretamente (o ecrã que o oferece está em js/app.js).
+  function startTest(options = {}) {
+    ctx = { ...ctx, ...options };
+    runDiagnostic(Progress.lang, true);
+  }
+
+  return { open, startTest, testSize };
 })();

@@ -124,86 +124,43 @@
         msg.textContent = 'Escreve o teu nome para continuar.';
         return;
       }
-      showQuickTest(activeLang(), home);
+      showLevelOffer(activeLang(), home);
     };
     wrap.appendChild(form);
     screen.appendChild(wrap);
     input.focus();
   }
 
-  // Teste de nível rápido: aparece logo a seguir ao nome. Só usa perguntas publicadas.
-  function showQuickTest(lang, next) {
+  // Primeiro arranque: oferece o teste de nível (opcional). O teste em si está em js/placement.js.
+  function showLevelOffer(lang, next) {
     Speech.stop();
     screen.innerHTML = '';
-    const items = Bank.quickItems(lang);
-    const wrap = el('section', 'quick-test');
-    wrap.appendChild(el('h1', '', 'Teste de nível rápido'));
-    wrap.appendChild(el('p', 'muted small', 'Serve só como ponto de partida, é indicativo e podes saltá-lo.'));
-    const box = el('div', 'quick-box');
-    const skip = el('button', 'btn', 'Saltar por agora');
-    skip.onclick = next;
-    wrap.append(box, skip);
-    screen.appendChild(wrap);
-
-    if (!items.length) {
-      box.appendChild(
-        el('p', 'notice', 'Ainda não há perguntas validadas para este idioma, por isso o teste não está disponível.')
-      );
+    const size = Placement.testSize(lang);
+    const wrap = el('section', 'level-offer');
+    wrap.appendChild(el('h1', '', 'Queres ver o teu nível?'));
+    if (!size.ready) {
+      wrap.appendChild(el('p', 'notice', `O teste de nível ainda não está disponível neste idioma: ${size.reason}.`));
       const cont = el('button', 'btn primary', 'Continuar');
       cont.onclick = next;
-      box.appendChild(cont);
-      skip.remove();
+      wrap.appendChild(cont);
+      screen.appendChild(wrap);
       return;
     }
-
-    const results = [];
-    let i = 0;
-    function ask() {
-      if (i >= items.length) return finish();
-      const item = items[i];
-      box.innerHTML = '';
-      box.appendChild(el('p', 'muted small', `Pergunta ${i + 1} de ${items.length}`));
-      box.appendChild(el('p', 'prompt', item.prompt));
-      item.options.forEach((opt) => {
-        const b = el('button', 'btn', opt);
-        b.onclick = () => {
-          results.push({ level: item.level, ok: opt === item.answer });
-          i++;
-          ask();
-        };
-        box.appendChild(b);
-      });
-    }
-    function finish() {
-      const level = Bank.levelFromQuick(results);
-      box.innerHTML = '';
-      if (level) {
-        Progress.savePlacement(lang, {
-          date: new Date().toISOString(),
-          level,
-          confidence: 'teste-rapido',
-          total: results.length,
-          skipped: 0,
-        });
-        box.appendChild(el('p', '', `Estimativa indicativa: ${level}.`));
-        box.appendChild(
-          el(
-            'p',
-            'muted small',
-            level === 'A1'
-              ? 'A1 é o primeiro nível do QECR, o quadro europeu de níveis de línguas: perceber e usar frases simples do dia a dia.'
-              : 'Pré-A1 quer dizer que ainda estás antes do primeiro nível do QECR, o quadro europeu de níveis de línguas. As lições começam aí.'
-          )
-        );
-      } else {
-        box.appendChild(el('p', 'notice', 'Respondeste a poucas perguntas para haver uma estimativa.'));
-      }
-      const cont = el('button', 'btn primary', 'Continuar');
-      cont.onclick = next;
-      box.appendChild(cont);
-      skip.remove();
-    }
-    ask();
+    wrap.appendChild(
+      el('p', '', `Um teste curto, com entre ${size.min} e ${size.max} perguntas. Começa pelo mais simples e só sobe de nível se estiver a correr bem.`)
+    );
+    wrap.appendChild(
+      el('p', 'muted small', `Podes parar entre níveis ou pausar e continuar mais tarde. Neste idioma, o teste vai até ${size.top}. É indicativo, não uma certificação.`)
+    );
+    const actions = el('div', 'offer-actions');
+    const go = el('button', 'btn primary', 'Começar o teste');
+    go.onclick = () => Placement.startTest({ onStartLesson: runLesson, onHome: home });
+    const skip = el('button', 'btn quiet', 'Saltar por agora');
+    skip.onclick = next;
+    actions.append(go, skip);
+    wrap.appendChild(actions);
+    screen.appendChild(wrap);
+    go.focus({ preventScroll: true });
   }
 
   function home() {

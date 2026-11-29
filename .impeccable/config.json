@@ -1,3 +1,18 @@
 {
-  "buildPath": "comp"
+  "buildPath": "comp",
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "index.html"
+        ],
+        "createdAt": "2026-11-29T17:32:14.617Z",
+        "reason": "user confirmed: kept the 'caderno de casa' direction in docs/DESIGN.md (paper --paper #f6f1e8) on 2026-11-28"
+      }
+    ]
+  }
 }

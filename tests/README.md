@@ -14,6 +14,16 @@ node tests/logica.test.js
 
 Deve terminar com "Todos os testes passaram".
 
+### Teste de nível (sem dependências)
+
+Verifica as regras do teste de nível por blocos (`js/nivel.js`): escolha da base, limiares de Pré-A1 e A1, subida com 3 certas em 4, paragem ao segundo erro, ponto de paragem entre níveis, confiança nunca "alta", estado guardável para pausa e os níveis disponíveis em cada idioma.
+
+```
+node tests/nivel.test.js
+```
+
+Deve terminar com "Todos os testes do teste de nível passaram".
+
 ### Navegador (parcial)
 
 Verifica o arranque da app, a escrita com e sem resposta prevista, o aviso de voz, a contagem de tentativas e a disponibilidade do diagnóstico por idioma. Não testa microfone nem permissões.

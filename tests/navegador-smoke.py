@@ -24,7 +24,7 @@ def entrar(page):
     if page.locator('#first-name').count():
         page.fill('#first-name', 'Teste')
         page.get_by_role('button', name='Continuar', exact=True).click()
-        page.wait_for_selector('.quick-test')
+        page.wait_for_selector('.level-offer')
         QUICK_SEEN['ok'] = True
         page.get_by_role('button', name='Saltar por agora', exact=True).click()
         page.wait_for_selector('.lesson-row')

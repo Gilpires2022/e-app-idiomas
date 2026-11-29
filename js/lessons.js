@@ -38,9 +38,7 @@ const COMPETENCIES = [
   },
 ];
 
-// Nível mais alto que a estimativa do percurso sabe distinguir (QECR/CEFR). Já há lições acima deste nível,
-// mas a estimativa ainda não as usa para distinguir A2 a C1. Sobe quando essa lógica existir.
-const CONTENT_LEVEL = 'A1';
+// Os níveis do teste de nível vêm das perguntas publicadas no banco (ver js/nivel.js).
 
 // Estados de revisão do conteúdo. Só uma revisão humana efetivamente feita pode mudar um curso para "revisto".
 // Ver docs/lista-revisao-conteudo.md.

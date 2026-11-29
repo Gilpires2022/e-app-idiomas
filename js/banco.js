@@ -59,22 +59,6 @@ function createBank(initialItems) {
     );
   }
 
-  // Perguntas do teste rápido: só publicadas, de escolha múltipla, de níveis Pré-A1 e A1.
-  const QUICK_LEVELS = ['Pré-A1', 'A1'];
-  function quickItems(lang) {
-    return eligible({ lang }).filter((i) => i.type === 'choice' && QUICK_LEVELS.includes(i.level));
-  }
-
-  // Classificação indicativa. Precisa de pelo menos 3 respostas no total e 2 em perguntas de A1.
-  // A1 se pelo menos 70% das respostas de A1 estiverem certas; caso contrário Pré-A1. Sem dados suficientes: null.
-  function levelFromQuick(results) {
-    if (results.length < 3) return null;
-    const a1 = results.filter((r) => r.level === 'A1');
-    if (a1.length < 2) return null;
-    const ratio = a1.filter((r) => r.ok).length / a1.length;
-    return ratio >= 0.7 ? 'A1' : 'Pré-A1';
-  }
-
   // Contagem por estado editorial.
   function summary() {
     const out = {};
@@ -93,8 +77,6 @@ function createBank(initialItems) {
     items: () => items.map((i) => ({ ...i })),
     problems,
     eligible,
-    quickItems,
-    levelFromQuick,
     summary,
   };
 }

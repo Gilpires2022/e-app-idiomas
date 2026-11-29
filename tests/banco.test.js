@@ -104,25 +104,9 @@ check(lc2.cv('en') === true && lc2.cv('fr') === true && lc2.cv('es') === true, '
 vm.runInContext('COURSES.en.review.status = "revisto"; this.cv2 = courseValidated("en");', lc2);
 check(lc2.cv2 === false, 'curso revisto mas não validado continua desativado');
 
-// 10. Teste rápido: só perguntas publicadas, de escolha múltipla, de Pré-A1 e A1
-const quickPool = createBank([
-  publish(real.items()[2]),
-  publish({ ...real.items()[0], level: 'B1' }),
-]);
-check(quickPool.quickItems('es').length === 1, 'teste rápido inclui item de escolha de A1');
-check(quickPool.quickItems('en').length === 0, 'teste rápido exclui níveis acima de A1');
-check(createBank(real.items().map((i) => ({ ...i, state: 'draft' }))).quickItems('en').length === 0, 'teste rápido sem publicadas fica vazio');
-check(real.quickItems('en').length === 26, 'teste rápido usa as perguntas de escolha de A1 publicadas (26)');
+// 10. Itens de A1 e fontes registadas
 check(real.items().filter((i) => i.level === 'A1' && i.lang === 'en').length === 32, 'itens de inglês A1 (lote inicial, teste de nivelamento, Versões A, B e C e adaptações) estão no banco');
 check(real.items().filter((i) => i.source).length === 210, 'os 210 itens importados ou adaptados têm fonte registada');
-
-// 11. Classificação do teste rápido
-check(real.levelFromQuick([{ level: 'A1', ok: true }]) === null, 'uma resposta não dá classificação');
-check(real.levelFromQuick([{ level: 'A1', ok: true }, { level: 'Pré-A1', ok: true }, { level: 'Pré-A1', ok: true }]) === null, 'sem duas respostas de A1 não há classificação');
-const bons = [{ level: 'A1', ok: true }, { level: 'A1', ok: true }, { level: 'Pré-A1', ok: false }];
-check(real.levelFromQuick(bons) === 'A1', 'acertos de A1 a partir de 70% dão A1');
-const maus = [{ level: 'A1', ok: false }, { level: 'A1', ok: false }, { level: 'Pré-A1', ok: true }];
-check(real.levelFromQuick(maus) === 'Pré-A1', 'acertos baixos em A1 dão Pré-A1');
 
 console.log(failures ? `\n${failures} falha(s)` : '\nTodos os testes do banco passaram');
 process.exit(failures ? 1 : 0);
