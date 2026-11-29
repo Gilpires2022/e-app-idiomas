@@ -50,7 +50,7 @@ Para cada passo, anotar: **passou / falhou / não consegui fazer**, e uma descri
 
 1. Abrir a lição "Como te chamas?", chegar ao exercício de escrita e escrever a resposta prevista, por exemplo "Hello, my name is Ana". Confirmar que é aceite (sem diferenças de maiúsculas nem pontuação).
 2. Escrever uma formulação diferente, por exemplo "Hi there". Confirmar que aparece a mensagem "Não consegui verificar esta formulação", com as palavras encontradas, as que podem faltar e um exemplo.
-3. Confirmar que a resposta **não** aparece marcada como errada (sem "Quase...").
+3. Confirmar que a resposta **não** aparece marcada como errada (sem "Ainda não." nem "Quase!").
 4. Carregar em "Tentar outra vez" e escrever a resposta prevista. Confirmar que é aceite.
 5. Repetir o passo 2 e carregar em "Continuar sem verificar". Confirmar que a lição continua.
 

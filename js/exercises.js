@@ -35,16 +35,18 @@ const Exercises = (() => {
     let answered = false;
     let attempts = 0;
     // "customTitle" substitui o título do retorno (por exemplo, quando o aluno salta o exercício).
-    const done = (ok, info, customTitle) => {
+    // "keyLabel" substitui "Resposta: " antes da resposta certa.
+    // Um erro claro diz "Ainda não."; "Quase!" fica só para quando a resposta esteve perto.
+    const done = (ok, info, customTitle, keyLabel) => {
       if (answered) return;
       answered = true;
       if (!attempts) attempts = 1; // uma resposta concluída conta como uma tentativa
       body.querySelectorAll('button, input').forEach((b) => (b.disabled = true));
       feedback.className = 'feedback ' + (ok === true ? 'ok' : ok === false ? 'bad' : 'neutral');
       feedback.innerHTML = '';
-      const title = customTitle || (ok === true ? 'Correto! 🎉' : ok === false ? 'Quase...' : 'Resposta guardada sem verificação');
+      const title = customTitle || (ok === true ? 'Correto! 🎉' : ok === false ? 'Ainda não.' : 'Resposta guardada sem verificação');
       feedback.appendChild(el('strong', '', title));
-      if (ok === false && info) feedback.appendChild(el('div', 'answer-key', 'Resposta: ' + info));
+      if (ok === false && info) feedback.appendChild(el('div', 'answer-key', (keyLabel || 'Resposta: ') + info));
       if (ok === null && info) feedback.appendChild(el('div', 'answer-key', 'Exemplo: ' + info));
       const next = el('button', 'btn primary', 'Continuar');
       next.onclick = () => onAnswer(ok, { attempts });
@@ -73,16 +75,24 @@ const Exercises = (() => {
   }
 
   function buildChoice(ex, lang, body, done) {
+    const mark = (btn, text) => btn.appendChild(el('span', 'sr-only', ' ' + text));
     shuffle(ex.options).forEach((opt) => {
       const b = el('button', 'btn opt', opt);
+      b.dataset.value = opt;
+      b.lang = lang;
       b.onclick = () => {
-        b.classList.add(opt === ex.answer ? 'right' : 'wrong');
-        if (opt !== ex.answer) {
+        const right = opt === ex.answer;
+        b.classList.add(right ? 'right' : 'wrong');
+        mark(b, right ? '(a tua resposta, certa)' : '(a tua resposta, errada)');
+        if (!right) {
           body.querySelectorAll('.opt').forEach((x) => {
-            if (x.textContent === ex.answer) x.classList.add('right');
+            if (x.dataset.value === ex.answer) {
+              x.classList.add('right');
+              mark(x, '(resposta certa)');
+            }
           });
         }
-        done(opt === ex.answer, ex.answer);
+        done(right, ex.answer);
       };
       body.appendChild(b);
     });
@@ -127,7 +137,11 @@ const Exercises = (() => {
 
     check.onclick = () => {
       const built = chosen.map((i) => ex.words[i]).join(' ');
-      done(norm(built) === norm(ex.answer), ex.answer);
+      if (norm(built) === norm(ex.answer)) return done(true, ex.answer);
+      const got = norm(built).split(' ');
+      const want = norm(ex.answer).split(' ');
+      const misplaced = want.filter((w, k) => got[k] !== w).length;
+      done(false, ex.answer, misplaced <= 2 && want.length > 2 ? 'Quase! A ordem está perto.' : null);
     };
 
     body.append(answer, bank, check);
@@ -185,7 +199,7 @@ const Exercises = (() => {
             const missedPairs = ex.pairs.filter((p) => missed.has(p[0])).map((p) => p.join(' = ')).join(' · ');
             if (mistakes === 0) done(true);
             else if (mistakes === 1) done(true, null, `Correto! Um engano pelo caminho: ${missedPairs}.`);
-            else done(false, missedPairs);
+            else done(false, missedPairs, 'Ligaste todos os pares, mas alguns custaram.', 'Para rever: ');
           }
         } else {
           mistakes++;
@@ -293,19 +307,23 @@ const Exercises = (() => {
       const h = ' ' + norm(heard) + ' ';
       ex.say.split(/\s+/).forEach((w) => {
         const ok = h.includes(' ' + norm(w) + ' ');
-        wordsBox.appendChild(el('span', 'chip ' + (ok ? 'done' : 'wrong'), w));
+        const chip = el('span', 'chip ' + (ok ? 'done' : 'wrong'), w);
+        chip.lang = lang;
+        chip.appendChild(el('span', 'sr-only', ok ? ' (reconhecida)' : ' (não reconhecida)'));
+        wordsBox.appendChild(chip);
       });
       wordsBox.appendChild(
         el('p', 'muted small', 'Indica se a frase foi dita. Não avalia a pronúncia.')
       );
     }
 
-    function grade(text) {
+    function grade(text, typed = false) {
       if (over) return;
       tries++;
       done.attempt();
-      const ok = similarity(text, ex.say) >= 0.8;
-      out.textContent = `Ouvi: "${text}"`;
+      const score = similarity(text, ex.say);
+      const ok = score >= 0.8;
+      out.textContent = `${typed ? 'Escreveste' : 'Ouvi'}: "${text}"`;
       showWords(text);
       if (ok) {
         over = true;
@@ -313,7 +331,7 @@ const Exercises = (() => {
       }
       if (tries >= 2) {
         over = true;
-        return done(false, ex.say);
+        return done(false, ex.say, score >= 0.5 ? 'Quase! Faltaram algumas palavras.' : null);
       }
       out.textContent += ' — tenta outra vez.';
     }
@@ -337,7 +355,7 @@ const Exercises = (() => {
       form.append(input, send);
       form.onsubmit = (e) => {
         e.preventDefault();
-        if (input.value.trim()) grade(input.value);
+        if (input.value.trim()) grade(input.value, true);
       };
       typing = form;
       alt.before(form);
