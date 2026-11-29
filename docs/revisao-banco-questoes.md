@@ -7,7 +7,7 @@ Este documento descreve como um item passa de rascunho a publicado. O banco est�
 - Criar um item não o torna validado. Todos os itens atuais estão em `draft`.
 - A aplicação nunca altera o estado de um item. Só uma pessoa identificada o faz, editando o ficheiro.
 - Só itens `published` e bem formados aparecem em lições ou diagnóstico.
-- As lições atuais (`js/lessons.js`) não passam por este banco. Estão desativadas enquanto o estado do idioma não for `validado` (função `courseValidated` em `js/lessons.js`). Hoje nenhum idioma está validado, por isso as lições e o diagnóstico estão desativados e a aplicação mostra um aviso.
+- Parte das lições (`js/lessons.js`) recebe exercícios publicados deste banco, indicados no campo `bank` de cada lição. As lições e o diagnóstico só ficam ativos quando o estado do idioma é `validado` (função `courseValidated` em `js/lessons.js`). Hoje os três idiomas estão validados pelo utilizador, por isso as lições e o diagnóstico estão ativos.
 
 ## Estados
 
@@ -57,6 +57,6 @@ Nenhum passo pode ser feito pela aplicação nem por um assistente de IA.
 ## Relação com a aplicação
 
 - `Bank.eligible()` devolve apenas itens publicados e bem formados.
-- Teste de nível rápido: aparece logo após o nome e só usa itens publicados de escolha múltipla de Pré-A1 e A1 (`Bank.quickItems`). Enquanto não houver itens publicados, mostra que o teste não está disponível e permite continuar.
-- A classificação do teste rápido é indicativa (`Bank.levelFromQuick`): A1 com pelo menos 70% de acertos nas perguntas de A1, com um mínimo de duas perguntas de A1 e três respostas no total.
-- Testes: `node tests/banco.test.js`.
+- Teste de nível por blocos (`js/nivel.js`): os blocos de A2 a C1 usam só itens publicados de escolha e de ouvir deste banco, 4 por nível. Um nível só entra no teste se tiver pelo menos 4 itens assim. Publicar ou despublicar itens muda, por isso, até onde o teste vai em cada idioma.
+- O antigo teste rápido (`Bank.quickItems`, `Bank.levelFromQuick`) foi retirado.
+- Testes: `node tests/banco.test.js` e `node tests/nivel.test.js`.
