@@ -244,7 +244,7 @@ const Placement = (() => {
     left.appendChild(el('p', 'muted small', MESSAGES[r.status]));
     if (r.competency.note) left.appendChild(el('p', 'muted small', r.competency.note));
     if (r.total) {
-      left.appendChild(el('p', 'muted small', `${r.correct} de ${r.total} certas${r.trend ? ' · ' + r.trend : ''}`));
+      left.appendChild(el('p', 'muted small', `${r.correct} de ${r.total} ${r.total === 1 ? 'certa' : 'certas'}${r.trend ? ' · ' + r.trend : ''}`));
     }
     if (r.attempts !== null) {
       left.appendChild(
@@ -404,6 +404,7 @@ const Placement = (() => {
     wrap.appendChild(actions);
 
     screen.appendChild(wrap);
+    if (!wrap.querySelector('.resume-card p[tabindex]')) focusTitle(wrap);
   }
 
   // Diagnóstico: teste de nível por blocos (regras em js/nivel.js).
@@ -604,6 +605,7 @@ const Placement = (() => {
     skip.onclick = () => onDone();
     wrap.append(save, skip);
     screen.appendChild(wrap);
+    focusTitle(wrap);
   }
 
   // Resultados: estimativa, comparação por área e próximos passos.
@@ -680,6 +682,7 @@ const Placement = (() => {
     actions.appendChild(plan);
     wrap.appendChild(actions);
     screen.appendChild(wrap);
+    focusTitle(wrap);
   }
 
   function open(options = {}) {

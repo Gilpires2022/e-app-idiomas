@@ -117,7 +117,9 @@ const Exercises = (() => {
     const check = el('button', 'btn primary', 'Verificar');
     const chosen = [];
 
-    function redraw() {
+    // "focusAfter" diz onde pôr o foco depois de redesenhar: na próxima palavra por escolher,
+    // ou em "Verificar" quando já não há palavras (o botão tocado desaparece e o foco perder-se-ia).
+    function redraw(focusAfter = false) {
       bank.innerHTML = '';
       answer.innerHTML = '';
       ex.words.forEach((w, i) => {
@@ -126,7 +128,7 @@ const Exercises = (() => {
         b.lang = lang;
         b.onclick = () => {
           chosen.push(i);
-          redraw();
+          redraw(true);
         };
         bank.appendChild(b);
       });
@@ -135,11 +137,15 @@ const Exercises = (() => {
         b.lang = lang;
         b.onclick = () => {
           chosen.splice(chosen.indexOf(i), 1);
-          redraw();
+          redraw(true);
         };
         answer.appendChild(b);
       });
       check.disabled = chosen.length !== ex.words.length;
+      if (focusAfter) {
+        const nextWord = bank.querySelector('button');
+        (nextWord || check).focus({ preventScroll: true });
+      }
     }
 
     check.onclick = () => {
@@ -230,11 +236,6 @@ const Exercises = (() => {
     Diferente: 'Não faz mal: é assim que se aprende. Ouve o modelo em velocidade lenta e tenta outra vez.',
   };
 
-  // Expressão oral em duas partes:
-  // 1) Conteúdo: a frase foi dita corretamente? Usa o reconhecimento do browser (ou escrita, sem microfone).
-  // 2) Pronúncia: o próprio aluno grava a voz e compara com o modelo. Não existe nota automática de pronúncia.
-  // Escrita: aceita a resposta se coincidir com uma das variantes previstas (sem maiúsculas nem pontuação).
-  // Não avalia a qualidade do texto.
   // Escrita: aceita a resposta se corresponder a uma variante prevista (sem maiúsculas nem pontuação).
   // Se não corresponder, NÃO é marcada como errada: mostra o que foi encontrado, um exemplo, e
   // deixa tentar outra vez ou continuar sem verificação. Não avalia o estilo nem a qualidade do texto.
@@ -293,6 +294,9 @@ const Exercises = (() => {
     body.append(input, check, note, report);
   }
 
+  // Expressão oral em duas partes:
+  // 1) Conteúdo: a frase foi dita corretamente? Usa o reconhecimento do browser (ou escrita, sem microfone).
+  // 2) Pronúncia: o próprio aluno grava a voz e compara com o modelo. Não existe nota automática de pronúncia.
   function buildSpeak(ex, lang, body, done) {
     // A frase a dizer fica sempre à vista, no idioma da lição.
     const target = el('p', 'say-target', ex.say);

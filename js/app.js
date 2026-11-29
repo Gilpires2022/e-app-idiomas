@@ -10,6 +10,12 @@
     return COURSES[lang].units.flatMap((u) => u.lessons);
   }
 
+  // Depois de redesenhar o ecrã inicial, devolve o foco ao controlo que o aluno acabou de usar.
+  function refocus(key) {
+    const target = screen.querySelector(`[data-focus-key="${key}"]`);
+    if (target) target.focus({ preventScroll: true });
+  }
+
   // Idiomas e perfis no topo do ecrã inicial.
   function controls(wrap) {
     const box = el('section', 'controls');
@@ -23,9 +29,11 @@
       const b = el('button', 'chip', l.available ? l.name : `${l.name} (em breve)`);
       b.disabled = !l.available;
       b.setAttribute('aria-pressed', String(l.code === activeLang()));
+      b.dataset.focusKey = 'lang-' + l.code;
       b.onclick = () => {
         Progress.setLang(l.code);
         home();
+        refocus('lang-' + l.code);
       };
       langs.appendChild(b);
     });
@@ -38,9 +46,11 @@
     Progress.profiles().forEach((p) => {
       const b = el('button', 'chip', p.name);
       b.setAttribute('aria-pressed', String(p.active));
+      b.dataset.focusKey = 'prof-' + p.id;
       b.onclick = () => {
         Progress.switchProfile(p.id);
         home();
+        refocus('prof-' + p.id);
       };
       profs.appendChild(b);
     });
@@ -263,6 +273,7 @@
     resetButton(tools);
     wrap.appendChild(tools);
     screen.appendChild(wrap);
+    focusTitle(wrap);
   }
 
   function runLesson(lesson) {
@@ -321,6 +332,7 @@
       btn.onclick = home;
       result.appendChild(btn);
       screen.appendChild(result);
+      focusTitle(result);
     }
 
     step();
@@ -354,6 +366,7 @@
       btn.onclick = home;
       result.appendChild(btn);
       screen.appendChild(result);
+      focusTitle(result);
     });
   }
 

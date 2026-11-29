@@ -8,6 +8,15 @@ const el = (tag, cls, text) => {
   return node;
 };
 
+// Depois de trocar de ecrã, põe o foco no título (h1) do novo ecrã, para teclado e leitores de ecrã
+// não ficarem perdidos no topo da página.
+function focusTitle(root) {
+  const h = root && root.querySelector('h1');
+  if (!h) return;
+  if (!h.hasAttribute('tabindex')) h.tabIndex = -1;
+  h.focus({ preventScroll: true });
+}
+
 // Normaliza texto para comparar respostas: minúsculas, sem pontuação e espaços simples.
 const norm = (s) =>
   String(s)

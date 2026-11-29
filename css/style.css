@@ -242,6 +242,7 @@ h2.unit {
 .chips { display: flex; flex-wrap: wrap; gap: var(--s2); }
 .chip {
   min-height: 48px;
+  min-width: 48px;
   padding: var(--s2) var(--s4);
   font: inherit;
   font-weight: 500;
@@ -546,6 +547,8 @@ h2.unit {
 
 /* Estado de foco visível em todos os controlos (teclado e leitores de ecrã) */
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+/* Títulos e textos que recebem o foco só para orientar o leitor de ecrã não mostram o anel. */
+[tabindex="-1"]:focus { outline: none; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
