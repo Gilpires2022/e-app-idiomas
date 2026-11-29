@@ -332,13 +332,25 @@ const Placement = (() => {
     wrap.appendChild(el('h2', 'unit', 'Recomendado agora'));
     const recs = recommendations(lang, rows);
     if (!recs.length) wrap.appendChild(el('p', 'muted', 'Faz o diagnóstico para receberes recomendações.'));
-    // Uma lição por recomendação (a primeira por fazer), e só a primeira recomendação é ação principal.
+    // Uma lição por recomendação, e só a primeira recomendação é ação principal.
+    // Prefere lições por fazer do nível estimado para cima, e não repete a mesma lição em dois cartões.
+    const placedCode = placementLevelCode(placement);
+    const minLevel = Math.max(0, LEVEL_ORDER.indexOf(placedCode));
+    const levelIdx = (l) => LEVEL_ORDER.indexOf(lessonLevel(lang, l.id));
+    const used = new Set();
     recs.forEach(({ row, lessons }, k) => {
       const card = el('div', 'card');
       card.appendChild(el('p', '', `${row.competency.label}: ${STATUS[row.status].label.toLowerCase()}`));
       card.appendChild(el('p', 'muted small', MESSAGES[row.status]));
-      if (lessons.length) {
-        const lesson = lessons.find((l) => !Progress.isDone(l.id)) || lessons[0];
+      const free = lessons.filter((l) => !used.has(l.id));
+      if (lessons.length && !free.length) {
+        card.appendChild(el('p', 'muted small', 'A lição sugerida acima também pratica esta área.'));
+      } else if (lessons.length) {
+        const lesson =
+          free.find((l) => !Progress.isDone(l.id) && levelIdx(l) >= minLevel) ||
+          free.find((l) => !Progress.isDone(l.id)) ||
+          free[0];
+        used.add(lesson.id);
         const done = Progress.isDone(lesson.id);
         const b = el('button', k === 0 && !done ? 'btn primary' : 'btn', `${done ? 'Rever' : 'Praticar'}: ${lesson.title}`);
         b.onclick = () => ctx.onStartLesson(lesson);
@@ -618,17 +630,22 @@ const Placement = (() => {
       wrap.appendChild(card);
     }
 
+    // O passo seguinte vem do nível estimado: a primeira lição por fazer desse nível.
+    const code = placementLevelCode(est);
+    const next = suggestedLesson(lang, code, (id) => Progress.isDone(id));
     const actions = el('div', 'actions');
-    const plan = el('button', 'btn primary', 'Ver o meu percurso');
-    plan.onclick = () => showPlan(lang);
-    actions.appendChild(plan);
-    const recs = recommendations(lang, rows);
-    const first = recs.find((r) => r.lessons.length);
-    if (first) {
-      const start = el('button', 'btn', `Começar: ${first.lessons[0].title}`);
-      start.onclick = () => ctx.onStartLesson(first.lessons[0]);
+    if (next) {
+      const where = lessonLevel(lang, next.id);
+      if (est && est.level && where) {
+        wrap.appendChild(el('p', 'muted small', `Sugestão a partir do teu nível: uma lição de ${where}.`));
+      }
+      const start = el('button', 'btn primary', `Começar: ${next.title}`);
+      start.onclick = () => ctx.onStartLesson(next);
       actions.appendChild(start);
     }
+    const plan = el('button', next ? 'btn' : 'btn primary', 'Ver o meu percurso');
+    plan.onclick = () => showPlan(lang);
+    actions.appendChild(plan);
     wrap.appendChild(actions);
     screen.appendChild(wrap);
   }

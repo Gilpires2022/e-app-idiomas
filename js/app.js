@@ -182,13 +182,18 @@
     // "publicNote" é o texto para quem usa a app; "note" é o registo interno da validação e não se mostra.
     const r = course().review;
     const review = el('p', 'muted small', r.publicNote || `Conteúdo: ${REVIEW_STATES[r.status]}.`);
+    // O nível estimado pelo teste aparece no cartão e decide por onde continuar.
+    const placement = Progress.placementFor(lang);
+    if (placement && placement.level) {
+      card.appendChild(el('p', 'course-level', `Nível estimado: ${placement.level}`));
+    }
     card.appendChild(review);
     wrap.appendChild(card);
 
     const validated = courseValidated(lang);
     const units = course().units;
-    // Próxima lição: a primeira ainda não concluída, pela ordem do curso.
-    const nextLesson = lessons.find((l) => !Progress.isDone(l.id) && l.exercises && l.exercises.length);
+    // Próxima lição: a primeira por fazer do nível estimado (sem estimativa, a partir de A1).
+    const nextLesson = suggestedLesson(lang, placementLevelCode(placement), (id) => Progress.isDone(id));
     const currentUnit = nextLesson ? units.find((u) => u.lessons.includes(nextLesson)) : null;
 
     if (!validated) {

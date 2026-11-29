@@ -127,6 +127,7 @@ h2.unit {
 }
 .course-card h1 { color: #fff; margin: 0; font-size: 1.6rem; }
 .course-card p { margin: var(--s1) 0 0; color: #e9e2d4; }
+.course-card .course-level { flex-basis: 100%; margin-top: 0; color: #fff; font-weight: 600; }
 .course-card .muted { color: #d6cdbd; }
 .flag {
   display: grid;

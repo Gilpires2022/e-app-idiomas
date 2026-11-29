@@ -40,6 +40,46 @@ const COMPETENCIES = [
 
 // Os níveis do teste de nível vêm das perguntas publicadas no banco (ver js/nivel.js).
 
+// Ordem dos níveis do QECR usada pelas unidades e pelo teste de nível.
+const LEVEL_ORDER = ['A1', 'A2', 'B1', 'B2', 'C1'];
+
+// Código do nível de uma estimativa guardada: 'A2', 'A1-' (A1 em consolidação), 'Pré-A1'...
+// Estimativas antigas só têm o texto (ex.: "A1 (em consolidação)"); nesse caso tira-se o código do início.
+function placementLevelCode(placement) {
+  if (!placement) return null;
+  if (placement.code) return placement.code;
+  const m = String(placement.level || '').match(/^(Pré-A1|A1|A2|B1|B2|C1)/);
+  return m ? m[1] : null;
+}
+
+// Nível da unidade de uma lição ('A1', 'A2'... ou, numa unidade mista, por exemplo 'A1–C1').
+function lessonLevel(lang, lessonId) {
+  const course = COURSES[lang];
+  if (!course) return null;
+  const unit = course.units.find((u) => u.lessons.some((l) => l.id === lessonId));
+  return unit ? unit.level : null;
+}
+
+// Próxima lição sugerida para um nível estimado ("isDone" diz se uma lição já foi feita):
+//  - a primeira por fazer numa unidade desse nível;
+//  - se as desse nível já estão todas feitas, a primeira por fazer nos níveis acima;
+//  - se o curso não tem lições desse nível, começa no nível abaixo mais próximo.
+// Sem nível, Pré-A1 ou A1 em consolidação: começa em A1. Unidades mistas (ex.: "A1–C1") só entram no fim.
+function suggestedLesson(lang, levelCode, isDone) {
+  const course = COURSES[lang];
+  if (!course) return null;
+  const playable = (l) => l.exercises && l.exercises.length;
+  const at = (level) => course.units.filter((u) => u.level === level).flatMap((u) => u.lessons).filter(playable);
+  let start = Math.max(0, LEVEL_ORDER.indexOf(levelCode));
+  while (start > 0 && !at(LEVEL_ORDER[start]).length) start--;
+  for (let k = start; k < LEVEL_ORDER.length; k++) {
+    const lesson = at(LEVEL_ORDER[k]).find((l) => !isDone(l.id));
+    if (lesson) return lesson;
+  }
+  // Tudo feito desse nível para cima: qualquer lição por fazer, pela ordem do curso.
+  return course.units.flatMap((u) => u.lessons).filter(playable).find((l) => !isDone(l.id)) || null;
+}
+
 // Estados de revisão do conteúdo. Só uma revisão humana efetivamente feita pode mudar um curso para "revisto".
 // Ver docs/lista-revisao-conteudo.md.
 const REVIEW_STATES = {
