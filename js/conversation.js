@@ -22,7 +22,7 @@ const Conversation = (() => {
           <button class="btn primary mic" type="button">🎤 Falar</button>
         </div>
         <form class="typing">
-          <input type="text" placeholder="Ou escreve aqui..." autocomplete="off" aria-label="A tua resposta">
+          <input type="text" placeholder="Ou escreve aqui..." autocomplete="off" aria-label="A tua resposta" lang="${lang}">
           <button class="btn" type="submit">Enviar</button>
         </form>
       </div>`;
@@ -106,8 +106,8 @@ const Conversation = (() => {
         }
       } else {
         retried.add(step);
-        hint.textContent = `Tenta algo como: "${current.example}"`;
-        hint.lang = lang;
+        hint.textContent = '';
+        hint.appendChild(withLang('Tenta algo como: ', `"${current.example}"`, lang));
         partnerSay(current.retry);
       }
       return true;

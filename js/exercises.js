@@ -41,6 +41,7 @@ const Exercises = (() => {
     // "customTitle" substitui o título do retorno (por exemplo, quando o aluno salta o exercício).
     // "keyLabel" substitui "Resposta: " antes da resposta certa.
     // Um erro claro diz "Ainda não."; "Quase!" fica só para quando a resposta esteve perto.
+    // A língua da resposta certa: por omissão a da lição; os construtores podem mudá-la (done.keyLang).
     const done = (ok, info, customTitle, keyLabel) => {
       if (answered) return;
       answered = true;
@@ -50,8 +51,13 @@ const Exercises = (() => {
       feedback.innerHTML = '';
       const title = customTitle || (ok === true ? 'Correto! 🎉' : ok === false ? 'Ainda não.' : 'Resposta guardada sem verificação');
       feedback.appendChild(el('strong', '', title));
-      if (ok === false && info) feedback.appendChild(el('div', 'answer-key', (keyLabel || 'Resposta: ') + info));
-      if (ok === null && info) feedback.appendChild(el('div', 'answer-key', 'Exemplo: ' + info));
+      const key = (label) => {
+        const box = el('div', 'answer-key');
+        box.appendChild(withLang(label, info, done.keyLang));
+        feedback.appendChild(box);
+      };
+      if (ok === false && info) key(keyLabel || 'Resposta: ');
+      if (ok === null && info) key('Exemplo: ');
       const next = el('button', 'btn primary', 'Continuar');
       next.onclick = () => onAnswer(ok, { attempts });
       feedback.appendChild(next);
@@ -61,6 +67,8 @@ const Exercises = (() => {
       next.focus({ preventScroll: true });
       feedback.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
     };
+
+    done.keyLang = lang;
 
     // Cada submissão efetiva chama done.attempt(). Abrir o exercício ou navegar não conta.
     done.attempt = () => {
@@ -76,15 +84,35 @@ const Exercises = (() => {
       speak: buildSpeak,
     };
     builders[ex.type](ex, lang, body, done);
-    if (!answered) prompt.focus({ preventScroll: true });
+    if (!answered) {
+      window.scrollTo(0, 0);
+      prompt.focus({ preventScroll: true });
+    }
   }
 
+  // Língua das opções: em português quando o enunciado pede o significado ("O que quer dizer?");
+  // nos outros casos, a da lição. Um item pode indicá-la explicitamente com "optionsLang".
+  const ASKS_MEANING = /o que quer dizer|o que significa|em português/i;
+  function optionsLang(ex, lang) {
+    if (ex.optionsLang) return ex.optionsLang;
+    return ASKS_MEANING.test(ex.prompt || '') ? 'pt-PT' : lang;
+  }
+
+  // Texto só para leitores de ecrã, sempre em português (mesmo dentro de um botão noutra língua).
+  const srText = (text) => {
+    const span = el('span', 'sr-only', ' ' + text);
+    span.lang = 'pt-PT';
+    return span;
+  };
+
   function buildChoice(ex, lang, body, done) {
-    const mark = (btn, text) => btn.appendChild(el('span', 'sr-only', ' ' + text));
+    const mark = (btn, text) => btn.appendChild(srText(text));
+    const optLang = optionsLang(ex, lang);
+    done.keyLang = optLang;
     shuffle(ex.options).forEach((opt) => {
       const b = el('button', 'btn opt', opt);
       b.dataset.value = opt;
-      b.lang = lang;
+      b.lang = optLang;
       b.onclick = () => {
         const right = opt === ex.answer;
         b.classList.add(right ? 'right' : 'wrong');
@@ -164,6 +192,7 @@ const Exercises = (() => {
   // Ligar cada palavra do idioma à tradução: primeiro escolhe a da esquerda, depois a da direita.
   // Um engano pelo caminho é tolerado; com mais, o retorno mostra só os pares que custaram.
   function buildMatch(ex, lang, body, done) {
+    done.keyLang = null; // "Hello = Olá": duas línguas na mesma linha
     const grid = el('div', 'match');
     const left = el('div', 'col');
     const right = el('div', 'col');
@@ -241,6 +270,7 @@ const Exercises = (() => {
   // deixa tentar outra vez ou continuar sem verificação. Não avalia o estilo nem a qualidade do texto.
   function buildWrite(ex, lang, body, done) {
     const input = el('textarea', 'write-input');
+    input.lang = lang;
     input.rows = 2;
     input.placeholder = 'Escreve aqui';
     input.setAttribute('aria-label', 'A tua resposta escrita');
@@ -259,7 +289,9 @@ const Exercises = (() => {
       report.appendChild(el('p', '', 'Não consegui verificar esta formulação com os critérios desta atividade. Isto não quer dizer que esteja errada.'));
       report.appendChild(el('p', 'small', 'Palavras encontradas: ' + (found.join(', ') || 'nenhuma')));
       report.appendChild(el('p', 'small', 'Podem faltar: ' + (missing.join(', ') || 'nenhuma')));
-      report.appendChild(el('p', 'small', 'Exemplo: ' + ex.answer));
+      const example = el('p', 'small');
+      example.appendChild(withLang('Exemplo: ', ex.answer, lang));
+      report.appendChild(example);
       const retry = el('button', 'btn', 'Tentar outra vez');
       retry.onclick = () => {
         report.innerHTML = '';
@@ -320,7 +352,7 @@ const Exercises = (() => {
         const ok = h.includes(' ' + norm(w) + ' ');
         const chip = el('span', 'chip ' + (ok ? 'done' : 'wrong'), w);
         chip.lang = lang;
-        chip.appendChild(el('span', 'sr-only', ok ? ' (reconhecida)' : ' (não reconhecida)'));
+        chip.appendChild(srText(ok ? '(reconhecida)' : '(não reconhecida)'));
         wordsBox.appendChild(chip);
       });
       wordsBox.appendChild(
@@ -358,6 +390,7 @@ const Exercises = (() => {
       const form = el('form', 'typing');
       const input = el('input');
       input.type = 'text';
+      input.lang = lang;
       input.placeholder = 'Escreve o que dirias...';
       input.autocomplete = 'off';
       input.setAttribute('aria-label', 'Escreve a frase');

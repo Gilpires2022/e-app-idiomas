@@ -237,27 +237,34 @@ const Placement = (() => {
     return { ready: ready.ok, reason: ready.reason, min: pools.min, max: pools.max, top: pools.levels[pools.levels.length - 1] || 'A1' };
   }
 
+  // Uma linha por área: o nome e o estado à vista; a explicação, a nota e as contagens abrem-se ao tocar.
   function rowFor(r) {
-    const row = el('div', 'comp-row');
-    const left = el('div');
-    left.appendChild(el('strong', '', r.competency.label));
-    left.appendChild(el('p', 'muted small', MESSAGES[r.status]));
-    if (r.competency.note) left.appendChild(el('p', 'muted small', r.competency.note));
+    const row = el('details', 'comp-row');
+    const summary = el('summary');
+    const st = STATUS[r.status];
+    summary.append(el('span', 'area-name', r.competency.label), el('span', 'badge ' + st.cls, st.label));
+    row.appendChild(summary);
+    const more = el('div', 'area-more');
+    more.appendChild(el('p', 'muted small', MESSAGES[r.status]));
+    if (r.competency.note) more.appendChild(el('p', 'muted small', r.competency.note));
     if (r.total) {
-      left.appendChild(el('p', 'muted small', `${r.correct} de ${r.total} ${r.total === 1 ? 'certa' : 'certas'}${r.trend ? ' · ' + r.trend : ''}`));
+      more.appendChild(el('p', 'muted small', `${r.correct} de ${r.total} ${r.total === 1 ? 'certa' : 'certas'}${r.trend ? ' · ' + r.trend : ''}`));
     }
     if (r.attempts !== null) {
-      left.appendChild(
-        el(
-          'p',
-          'muted small',
-          `Tentativas: em média ${r.attempts.toFixed(1).replace('.', ',')} por exercício. Este número é só contexto: mais tentativas não indicam, por si só, falta de competência.`
-        )
+      more.appendChild(el('p', 'muted small', `Tentativas: em média ${r.attempts.toFixed(1).replace('.', ',')} por exercício.*`));
+    }
+    row.appendChild(more);
+    return row;
+  }
+
+  // A ressalva das tentativas aparece uma só vez, por baixo da lista das áreas.
+  function areaList(wrap, rows) {
+    rows.forEach((r) => wrap.appendChild(rowFor(r)));
+    if (rows.some((r) => r.attempts !== null)) {
+      wrap.appendChild(
+        el('p', 'muted small area-footnote', '* As tentativas são só contexto: mais tentativas não indicam, por si só, falta de competência.')
       );
     }
-    const st = STATUS[r.status];
-    row.append(left, el('span', 'badge ' + st.cls, st.label));
-    return row;
   }
 
   // Cartão da estimativa, a partir do resultado guardado do teste de nível.
@@ -336,9 +343,22 @@ const Placement = (() => {
     const placement = Progress.placementFor(lang);
     if (placement && placement.level) wrap.appendChild(estimateCard(placement));
 
+    // Sem nível estimado (e sem pausa), o diagnóstico é o passo principal e fica no topo.
+    const hasFullDiagnostic = placement && placement.confidence !== 'teste-rapido';
+    if (!paused && !hasFullDiagnostic && ready.ok) {
+      const startCard = el('div', 'card resume-card');
+      startCard.appendChild(
+        el('p', '', `Ainda não tens um nível estimado neste idioma. O diagnóstico tem entre ${pools.min} e ${pools.max} perguntas e vai até ${pools.levels[pools.levels.length - 1] || 'A1'}.`)
+      );
+      const diagTop = el('button', 'btn primary', 'Fazer diagnóstico');
+      diagTop.onclick = () => runDiagnostic(lang, false);
+      startCard.appendChild(diagTop);
+      wrap.appendChild(startCard);
+    }
+
     wrap.appendChild(el('h2', 'unit', 'Áreas'));
     const rows = assess(lang);
-    rows.forEach((r) => wrap.appendChild(rowFor(r)));
+    areaList(wrap, rows);
 
     wrap.appendChild(el('h2', 'unit', 'Recomendado agora'));
     const recs = recommendations(lang, rows);
@@ -384,16 +404,11 @@ const Placement = (() => {
       );
     }
     const actions = el('div', 'actions');
-    if (!paused) {
-      // Só um teste de nível completo conta como diagnóstico feito (o antigo teste rápido não).
-      const hasFullDiagnostic = placement && placement.confidence !== 'teste-rapido';
-      const diag = el('button', 'btn primary', hasFullDiagnostic ? 'Atualizar diagnóstico' : 'Fazer diagnóstico');
+    // Com um nível já estimado, refazer o diagnóstico é uma ação secundária, no fim.
+    if (!paused && hasFullDiagnostic && ready.ok) {
+      const diag = el('button', 'btn', 'Atualizar diagnóstico');
       diag.onclick = () => runDiagnostic(lang, false);
-      diag.disabled = !ready.ok;
       actions.appendChild(diag);
-      if (ready.ok) {
-        wrap.appendChild(el('p', 'muted small', `O diagnóstico tem entre ${pools.min} e ${pools.max} perguntas e vai até ${pools.levels[pools.levels.length - 1] || 'A1'}.`));
-      }
     }
     const selfBtn = el('button', 'btn', 'Indicar áreas a praticar');
     selfBtn.onclick = () =>
@@ -461,7 +476,7 @@ const Placement = (() => {
       go.onclick = () => askSelf(lang, skipped, () => showResults(lang, skipped, res));
       wrap.appendChild(go);
       screen.appendChild(wrap);
-      title.focus({ preventScroll: true });
+      focusTitle(wrap);
     }
 
     // Barra de topo: "Pausar" e o progresso, também em texto.
@@ -518,9 +533,11 @@ const Placement = (() => {
           body.appendChild(cont);
           return;
         }
+        body.appendChild(el('h1', 'prompt', ex.prompt));
         body.appendChild(
           el('p', 'notice', 'Esta parte avalia a expressão oral com o microfone. Se preferires, podes saltá-la, e isso não conta como erro.')
         );
+        focusTitle(screen);
         const use = el('button', 'btn primary', 'Usar o microfone');
         use.onclick = render;
         const skip = el('button', 'btn', 'Prefiro não falar agora');
@@ -560,7 +577,7 @@ const Placement = (() => {
       actions.append(go, stop);
       wrap.appendChild(actions);
       screen.appendChild(wrap);
-      go.focus({ preventScroll: true });
+      focusTitle(wrap);
     }
 
     step();
@@ -639,8 +656,26 @@ const Placement = (() => {
     }
     wrap.appendChild(estimateCard(est));
 
+    // O passo seguinte vem do nível estimado: a primeira lição por fazer desse nível.
+    const code = placementLevelCode(est);
+    const next = suggestedLesson(lang, code, (id) => Progress.isDone(id));
+    const actions = el('div', 'actions');
+    if (next) {
+      const where = lessonLevel(lang, next.id);
+      if (est && est.level && where) {
+        wrap.appendChild(el('p', 'muted small', `Sugestão a partir do teu nível: uma lição de ${where}.`));
+      }
+      const start = el('button', 'btn primary', `Começar: ${next.title}`);
+      start.onclick = () => ctx.onStartLesson(next);
+      actions.appendChild(start);
+    }
+    const plan = el('button', next ? 'btn' : 'btn primary', 'Ver o meu percurso');
+    plan.onclick = () => showPlan(lang);
+    actions.appendChild(plan);
+    wrap.appendChild(actions);
+
     wrap.appendChild(el('h2', 'unit', 'Por área'));
-    rows.forEach((r) => wrap.appendChild(rowFor(r)));
+    areaList(wrap, rows);
 
     // Uma área saltada nesta sessão aparece só uma vez (como "não avaliada nesta sessão").
     const pending = rows.filter(
@@ -664,23 +699,6 @@ const Placement = (() => {
       wrap.appendChild(card);
     }
 
-    // O passo seguinte vem do nível estimado: a primeira lição por fazer desse nível.
-    const code = placementLevelCode(est);
-    const next = suggestedLesson(lang, code, (id) => Progress.isDone(id));
-    const actions = el('div', 'actions');
-    if (next) {
-      const where = lessonLevel(lang, next.id);
-      if (est && est.level && where) {
-        wrap.appendChild(el('p', 'muted small', `Sugestão a partir do teu nível: uma lição de ${where}.`));
-      }
-      const start = el('button', 'btn primary', `Começar: ${next.title}`);
-      start.onclick = () => ctx.onStartLesson(next);
-      actions.appendChild(start);
-    }
-    const plan = el('button', next ? 'btn' : 'btn primary', 'Ver o meu percurso');
-    plan.onclick = () => showPlan(lang);
-    actions.appendChild(plan);
-    wrap.appendChild(actions);
     screen.appendChild(wrap);
     focusTitle(wrap);
   }

@@ -170,7 +170,7 @@
     actions.append(go, skip);
     wrap.appendChild(actions);
     screen.appendChild(wrap);
-    go.focus({ preventScroll: true });
+    focusTitle(wrap);
   }
 
   function home() {
@@ -349,7 +349,7 @@
     const goal = el('p', 'muted small', `Responde ao que ${partnerName} disser, a falar ou a escrever. Se não acertares, há uma sugestão.`);
     const box = el('div', 'conv-box');
     screen.append(back, title, goal, box);
-    title.focus({ preventScroll: true });
+    focusTitle(screen);
 
     Conversation.start(scenario, activeLang(), box, course().partner, ({ correct, total }) => {
       const xp = 10 + correct * 10;

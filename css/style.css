@@ -431,14 +431,26 @@ h2.unit {
 }
 .card .btn { display: block; width: 100%; margin-top: var(--s2); text-align: left; }
 
-.comp-row {
+/* Áreas: uma linha por área (nome e estado); os pormenores abrem-se ao tocar */
+.comp-row { border-bottom: 1px solid var(--line); }
+.comp-row > summary {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   justify-content: space-between;
-  align-items: flex-start;
-  gap: var(--s3);
-  padding: var(--s3) 0;
-  border-bottom: 1px solid var(--line);
+  gap: var(--s1) var(--s3);
+  min-height: 48px;
+  padding: var(--s2) 0;
+  cursor: pointer;
+  list-style: none;
 }
+.comp-row > summary::-webkit-details-marker { display: none; }
+.comp-row > summary:hover .area-name { text-decoration: underline; text-underline-offset: 3px; }
+.area-name { font-weight: 600; }
+.comp-row .badge { white-space: normal; max-width: 100%; }
+.area-more { padding: 0 0 var(--s3); }
+.area-more p:first-child { margin-top: 0; }
+.area-footnote { margin-top: var(--s3); }
 
 .badge {
   display: inline-block;
