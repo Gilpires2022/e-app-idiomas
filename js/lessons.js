@@ -381,7 +381,7 @@ const SCENARIOS = {
         {
           say: 'Great. What is your name?',
           hints: ['my name is', 'i am', 'i m', 'name is'],
-          example: 'My name is Gilberto.',
+          example: 'My name is Ana.',
           retry: 'Sorry? What is your name?',
         },
         {

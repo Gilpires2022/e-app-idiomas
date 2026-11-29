@@ -331,8 +331,13 @@
     const back = el('button', 'btn back', '✕');
     back.setAttribute('aria-label', 'Sair da conversa');
     back.onclick = home;
+    const partnerName = (course().partner && course().partner.name) || 'o avatar';
+    const title = el('h1', 'conv-title', `Conversa: ${scenario.title}`);
+    title.tabIndex = -1;
+    const goal = el('p', 'muted small', `Responde ao que ${partnerName} disser, a falar ou a escrever. Se não acertares, há uma sugestão.`);
     const box = el('div', 'conv-box');
-    screen.append(back, box);
+    screen.append(back, title, goal, box);
+    title.focus({ preventScroll: true });
 
     Conversation.start(scenario, activeLang(), box, course().partner, ({ correct, total }) => {
       const xp = 10 + correct * 10;
@@ -345,7 +350,7 @@
         <h1>Conversa concluída! 💬</h1>
         <p>${correct}/${total} respostas certas à primeira</p>
         <p class="xp">+${xp} XP</p>`;
-      const btn = el('button', 'btn primary', 'Voltar');
+      const btn = el('button', 'btn primary', 'Voltar ao início');
       btn.onclick = home;
       result.appendChild(btn);
       screen.appendChild(result);

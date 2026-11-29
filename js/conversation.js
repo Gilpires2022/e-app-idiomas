@@ -12,6 +12,7 @@ const Conversation = (() => {
         <div class="avatar-slot"></div>
         <div class="chat" role="log" aria-live="polite" aria-label="Conversa"></div>
         <div class="hint"></div>
+        <p class="conv-status" role="status" aria-live="polite"></p>
         <div class="controls">
           <select class="speed" aria-label="Velocidade da voz">
             <option value="0.7">Lento</option>
@@ -22,7 +23,7 @@ const Conversation = (() => {
         </div>
         <form class="typing">
           <input type="text" placeholder="Ou escreve aqui..." autocomplete="off" aria-label="A tua resposta">
-          <button class="btn primary" type="submit">Enviar</button>
+          <button class="btn" type="submit">Enviar</button>
         </form>
       </div>`;
 
@@ -33,12 +34,16 @@ const Conversation = (() => {
     const form = q('.typing');
     const input = form.querySelector('input');
     const speed = q('.speed');
+    const status = q('.conv-status');
+    const send = form.querySelector('button[type="submit"]');
+    const who = (partner && partner.name) || 'O avatar';
 
     Avatar.mount(q('.avatar-slot'), partner);
     Speech.setRate(parseFloat(speed.value));
     speed.onchange = () => Speech.setRate(parseFloat(speed.value));
 
     if (!Speech.supportsVoice) {
+      send.classList.add('primary'); // sem microfone, escrever é o caminho principal
       mic.disabled = true;
       mic.title = 'Reconhecimento de voz não disponível neste browser';
     }
@@ -47,28 +52,42 @@ const Conversation = (() => {
     let correct = 0;
     let busy = false;
     let finished = false;
+    // Passos em que o aluno já precisou de outra tentativa. Fica nesta conversa, não no guião partilhado,
+    // para que repetir a conversa volte a contar os acertos à primeira.
+    const retried = new Set();
 
-    function bubble(text, who) {
-      chat.appendChild(el('div', 'bubble ' + who, text));
-      chat.scrollTop = chat.scrollHeight;
+    function bubble(text, kind) {
+      const b = el('div', 'bubble ' + kind, text);
+      b.lang = lang;
+      chat.appendChild(b);
+      b.scrollIntoView({ block: 'nearest' });
+    }
+
+    // Enquanto o avatar fala, não se envia nada (o campo continua a aceitar texto, e nada se perde).
+    function setBusy(on) {
+      busy = on;
+      send.disabled = on || finished;
+      if (Speech.supportsVoice) mic.disabled = on || finished;
+      status.textContent = on ? `${who} está a falar…` : finished ? '' : 'É a tua vez.';
     }
 
     function partnerSay(text, after) {
-      busy = true;
+      setBusy(true);
       bubble(text, 'partner');
       Speech.speak(text, lang, {
         onStart: () => Avatar.setSpeaking(true),
         onEnd: () => {
           Avatar.setSpeaking(false);
-          busy = false;
+          setBusy(false);
           if (after) after();
         },
       });
     }
 
+    // Devolve true quando a resposta foi aceite para análise (o campo só se limpa nesse caso).
     function handleUser(raw) {
       const text = (raw || '').trim();
-      if (!text || busy || finished) return;
+      if (!text || busy || finished) return false;
       bubble(text, 'me');
       hint.textContent = '';
 
@@ -77,7 +96,7 @@ const Conversation = (() => {
 
       if (ok) {
         // Só conta como acerto à primeira tentativa do passo.
-        if (!current.retried) correct++;
+        if (!retried.has(step)) correct++;
         step++;
         if (step < scenario.steps.length) {
           partnerSay(scenario.steps[step].say);
@@ -86,16 +105,17 @@ const Conversation = (() => {
           partnerSay(scenario.closing, () => onDone({ correct, total: scenario.steps.length }));
         }
       } else {
-        current.retried = true;
+        retried.add(step);
         hint.textContent = `Tenta algo como: "${current.example}"`;
+        hint.lang = lang;
         partnerSay(current.retry);
       }
+      return true;
     }
 
     form.onsubmit = (e) => {
       e.preventDefault();
-      handleUser(input.value);
-      input.value = '';
+      if (handleUser(input.value)) input.value = '';
     };
 
     mic.onclick = async () => {
@@ -107,7 +127,7 @@ const Conversation = (() => {
       } catch (err) {
         hint.textContent = 'Não consegui ouvir (' + err.message + '). Escreve a resposta.';
       } finally {
-        mic.disabled = false;
+        mic.disabled = busy || finished;
         mic.textContent = '🎤 Falar';
       }
     };
