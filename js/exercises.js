@@ -333,6 +333,11 @@ const Exercises = (() => {
   // 1) Conteúdo: a frase foi dita corretamente? Usa o reconhecimento do browser (ou escrita, sem microfone).
   // 2) Pronúncia: o próprio aluno grava a voz e compara com o modelo. Não existe nota automática de pronúncia.
   function buildSpeak(ex, lang, body, done) {
+    // Comparar a pronúncia e a nota de privacidade ficam por baixo do resultado (e de "Continuar"):
+    // primeiro responder e ver o resultado, depois as ferramentas de prática.
+    const extras = el('div', 'speak-extras');
+    body.parentNode.appendChild(extras);
+
     // A frase a dizer fica sempre à vista, no idioma da lição.
     const target = el('p', 'say-target', ex.say);
     target.lang = lang;
@@ -499,14 +504,14 @@ const Exercises = (() => {
       };
 
       practice.append(recBtn, compare);
-      body.appendChild(practice);
+      extras.appendChild(practice);
     } else {
-      body.appendChild(
+      extras.appendChild(
         el('p', 'muted small', 'Este browser não permite gravar a voz, por isso a pronúncia não pode ser comparada.')
       );
     }
 
-    if (Speech.supportsVoice || Speech.canRecord) body.appendChild(privacy);
+    if (Speech.supportsVoice || Speech.canRecord) extras.appendChild(privacy);
   }
 
   return { render };

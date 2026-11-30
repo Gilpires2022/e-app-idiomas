@@ -356,6 +356,8 @@ h2.unit {
 .speak-alt { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 var(--s5); margin-top: var(--s2); }
 .transcript:empty,
 .word-check:empty { display: none; }
+.speak-extras { margin-top: var(--s4); }
+.speak-extras:empty { display: none; }
 .privacy { margin-top: var(--s5); font-size: 0.9rem; color: var(--muted); }
 .practice { margin-top: var(--s4); border-top: 1px solid var(--line); padding-top: var(--s2); }
 .practice .btn { margin: var(--s2) var(--s2) 0 0; }
@@ -461,10 +463,25 @@ h2.unit {
 
 .chat { display: flex; flex-direction: column; gap: var(--s2); }
 .bubble { max-width: 82%; padding: var(--s3) var(--s4); border-radius: 16px; }
-.bubble.partner { align-self: flex-start; background: var(--card); border: 1px solid var(--line); }
+.bubble.partner { align-self: flex-start; background: var(--card); border: 1px solid var(--line); display: flex; align-items: center; gap: var(--s2); padding-right: var(--s1); }
+.bubble-text { flex: 1; min-width: 0; }
+/* Ouvir outra vez: alvo de 44px, discreto ao lado da fala */
+.bubble-play {
+  flex: none;
+  min-width: 44px;
+  min-height: 44px;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
+.bubble-play:hover { background: var(--line); }
 .bubble.me { align-self: flex-end; background: var(--ink); color: #fff; }
 
-.hint { min-height: 1.2em; color: var(--muted); font-size: 0.95rem; }
+/* Sugestão depois de uma resposta não reconhecida: legível, em fundo argila suave */
+.hint:empty { display: none; }
+.hint { padding: var(--s3) var(--s4); border-radius: var(--radius); background: var(--clay-soft); color: var(--ink); font-size: 1rem; }
 .conv-status { min-height: 1.4em; margin: 0; color: var(--muted); font-size: 0.9rem; }
 .conv-title { font-size: 1.6rem; margin-bottom: var(--s1); }
 

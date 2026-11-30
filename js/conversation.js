@@ -11,7 +11,7 @@ const Conversation = (() => {
       <div class="conv">
         <div class="avatar-slot"></div>
         <div class="chat" role="log" aria-live="polite" aria-label="Conversa"></div>
-        <div class="hint"></div>
+        <div class="hint" aria-live="polite"></div>
         <p class="conv-status" role="status" aria-live="polite"></p>
         <div class="controls">
           <select class="speed" aria-label="Velocidade da voz">
@@ -49,6 +49,7 @@ const Conversation = (() => {
     }
 
     let step = 0;
+    const total = scenario.steps.length;
     let correct = 0;
     const missed = []; // frases-exemplo dos passos que não saíram à primeira (para treinar no fim)
     let busy = false;
@@ -58,8 +59,24 @@ const Conversation = (() => {
     const retried = new Set();
 
     function bubble(text, kind) {
-      const b = el('div', 'bubble ' + kind, text);
-      b.lang = lang;
+      const b = el('div', 'bubble ' + kind);
+      const t = el('span', 'bubble-text', text);
+      t.lang = lang;
+      b.appendChild(t);
+      // Cada fala da personagem pode ouvir-se outra vez (não enquanto ela está a falar).
+      if (kind === 'partner') {
+        const again = el('button', 'bubble-play', '🔊');
+        again.type = 'button';
+        again.setAttribute('aria-label', `Ouvir outra vez: ${text}`);
+        again.onclick = () => {
+          if (busy) return;
+          Speech.speak(text, lang, {
+            onStart: () => Avatar.setSpeaking(true),
+            onEnd: () => Avatar.setSpeaking(false),
+          });
+        };
+        b.appendChild(again);
+      }
       chat.appendChild(b);
       b.scrollIntoView({ block: 'nearest' });
     }
@@ -69,7 +86,8 @@ const Conversation = (() => {
       busy = on;
       send.disabled = on || finished;
       if (Speech.supportsVoice) mic.disabled = on || finished;
-      status.textContent = on ? `${who} está a falar…` : finished ? '' : 'É a tua vez.';
+      const turn = `Resposta ${Math.min(step + 1, total)} de ${total}.`;
+      status.textContent = on ? `${who} está a falar…` : finished ? '' : `${turn} É a tua vez.`;
     }
 
     function partnerSay(text, after) {
