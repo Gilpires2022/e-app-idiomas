@@ -276,6 +276,62 @@
     focusTitle(wrap);
   }
 
+  // Ecrã de fim (lição ou conversa): título honesto conforme o resultado, o que rever e o próximo passo.
+  // review: [{ prompt?, answer, lang }]; actions: [{ label, onClick }] (a primeira é a principal).
+  function endScreen({ title, summary, xp, reviewTitle, review, actions }) {
+    screen.innerHTML = '';
+    const result = el('section', 'result');
+    result.appendChild(el('h1', '', title));
+    if (summary) result.appendChild(el('p', 'result-summary', summary));
+    if (xp) result.appendChild(el('p', 'xp', `+${xp} XP`));
+
+    if (review && review.length) {
+      const box = el('div', 'result-review');
+      box.appendChild(el('h2', '', reviewTitle));
+      const list = el('ul');
+      review.slice(0, 3).forEach((item) => {
+        const li = el('li');
+        if (item.prompt) li.appendChild(el('p', 'muted small', item.prompt));
+        const row = el('div', 'review-line');
+        const line = el('p', 'review-answer');
+        line.appendChild(withLang('', item.answer, item.lang));
+        row.appendChild(line);
+        li.appendChild(row);
+        // Só se ouve o que está numa só língua estrangeira (não "Hello = Olá").
+        if (item.lang && !item.lang.startsWith('pt')) {
+          const play = el('button', 'btn play', '🔊 Ouvir');
+          play.setAttribute('aria-label', `Ouvir: ${item.answer}`);
+          play.onclick = () => Speech.speak(item.answer, item.lang);
+          row.appendChild(play);
+        }
+        list.appendChild(li);
+      });
+      box.appendChild(list);
+      if (review.length > 3) {
+        const more = review.length - 3;
+        box.appendChild(
+          el('p', 'muted small review-more', more === 1 ? 'Há mais 1 para rever. Repetir mostra-o outra vez.' : `Há mais ${more} para rever. Repetir mostra-os outra vez.`)
+        );
+      }
+      result.appendChild(box);
+    }
+
+    const acts = el('div', 'result-actions');
+    actions.forEach((a, i) => {
+      const b = el('button', i === 0 ? 'btn primary' : 'btn', a.label);
+      b.onclick = a.onClick;
+      acts.appendChild(b);
+    });
+    result.appendChild(acts);
+    screen.appendChild(result);
+    focusTitle(result);
+  }
+
+  // Próxima lição sugerida (a primeira por fazer do nível estimado), depois de gravar o progresso.
+  function nextSuggested(lang) {
+    return suggestedLesson(lang, placementLevelCode(Progress.placementFor(lang)), (id) => Progress.isDone(id));
+  }
+
   function runLesson(lesson) {
     const lang = activeLang();
     if (!courseValidated(lang)) return home();
@@ -283,6 +339,7 @@
     let index = 0;
     let correct = 0;
     let skipped = 0; // exercícios saltados (resposta sem verificação): não contam como erro
+    const review = []; // erros com a resposta certa, para o fim
 
     function step() {
       if (index >= total) return finish();
@@ -308,6 +365,7 @@
       Exercises.render(ex, lang, exerciseBox, (ok, meta) => {
         if (ok) correct++;
         if (ok === null) skipped++;
+        if (meta.review) review.push(meta.review);
         Progress.recordEvidence(lang, ex.competency, ok, { attempts: meta.attempts });
         index++;
         step();
@@ -322,17 +380,40 @@
       Progress.addXp(xp);
       Progress.completeLesson(lesson.id, Math.max(previous, ratio));
 
-      screen.innerHTML = '';
-      const result = el('div', 'result');
-      result.innerHTML = `
-        <h1>Lição concluída! 🎉</h1>
-        <p>${correct} de ${answered} certas${skipped ? ` · ${skipped} ${skipped === 1 ? 'saltado' : 'saltados'}` : ''}</p>
-        <p class="xp">+${xp} XP</p>`;
-      const btn = el('button', 'btn primary', 'Continuar');
-      btn.onclick = home;
-      result.appendChild(btn);
-      screen.appendChild(result);
-      focusTitle(result);
+      // O título diz a verdade sobre o resultado, sempre com calor: o esforço conta, a festa fica para quando acerta tudo.
+      const skippedNote = skipped
+        ? ` ${skipped === 1 ? 'Saltaste 1 exercício, que não conta' : `Saltaste ${skipped} exercícios, que não contam`} como erro.`
+        : '';
+      let title;
+      let summary;
+      if (!answered) {
+        title = 'Lição percorrida';
+        summary = 'Saltaste todos os exercícios, por isso ainda não há resultado. Quando puderes, experimenta outra vez.';
+      } else if (ratio === 1) {
+        title = 'Tudo certo! 🎉';
+        summary = `Acertaste ${answered === 1 ? 'no único exercício' : `nos ${answered} exercícios`}.` + skippedNote;
+      } else if (ratio >= 0.7) {
+        title = 'Boa lição!';
+        summary = `Acertaste ${correct} de ${answered}. Vê abaixo o que ficou por acertar.` + skippedNote;
+      } else if (ratio >= 0.4) {
+        title = 'Lição feita, com pontos a rever';
+        summary = `Acertaste ${correct} de ${answered}. Rever as respostas abaixo ajuda a fixá-las.` + skippedNote;
+      } else {
+        title = 'Esta ainda custa, e é normal';
+        summary = `Acertaste ${correct} de ${answered}. À segunda vez já vais reconhecer mais.` + skippedNote;
+      }
+
+      // Próximo passo: a lição seguinte; se a lição custou muito, repetir passa a ser a ação principal.
+      const next = nextSuggested(lang);
+      const struggled = answered > 0 && ratio < 0.5;
+      const again = { label: 'Repetir esta lição', onClick: () => runLesson(lesson) };
+      const actions = [];
+      if (struggled) actions.push(again);
+      if (next) actions.push({ label: `Próxima lição: ${next.title}`, onClick: () => runLesson(next) });
+      if (!struggled && ratio < 1) actions.push(again);
+      actions.push({ label: 'Voltar ao início', onClick: home });
+
+      endScreen({ title, summary, xp, reviewTitle: 'Para rever', review, actions });
     }
 
     step();
@@ -351,22 +432,29 @@
     screen.append(back, title, goal, box);
     focusTitle(screen);
 
-    Conversation.start(scenario, activeLang(), box, course().partner, ({ correct, total }) => {
+    const lang = activeLang();
+    Conversation.start(scenario, lang, box, course().partner, ({ correct, total, missed = [] }) => {
       const xp = 10 + correct * 10;
       Progress.addXp(xp);
       Progress.completeLesson(scenario.id, correct / total);
 
-      screen.innerHTML = '';
-      const result = el('div', 'result');
-      result.innerHTML = `
-        <h1>Conversa concluída! 💬</h1>
-        <p>${correct}/${total} respostas certas à primeira</p>
-        <p class="xp">+${xp} XP</p>`;
-      const btn = el('button', 'btn primary', 'Voltar ao início');
-      btn.onclick = home;
-      result.appendChild(btn);
-      screen.appendChild(result);
-      focusTitle(result);
+      const all = correct === total;
+      const title = all ? 'Tudo à primeira! 💬' : 'Conversa concluída';
+      let summary;
+      if (all) summary = `Respondeste às ${total} falas de ${partnerName} sem precisar de sugestão.`;
+      else if (!correct) summary = 'Todas as falas precisaram de uma sugestão, e isso também é praticar. À segunda vez já sai mais fácil.';
+      else summary = `Respondeste a ${correct} de ${total} falas à primeira. As outras saíram com uma sugestão, e isso também é praticar.`;
+      const review = missed.map((answer) => ({ answer, lang }));
+      // Como na lição: se custou muito, repetir a conversa passa a ser a ação principal.
+      const next = courseValidated(lang) ? nextSuggested(lang) : null;
+      const struggled = correct / total < 0.5;
+      const again = { label: 'Repetir a conversa', onClick: () => runConversation(scenario) };
+      const actions = [];
+      if (struggled) actions.push(again);
+      if (next) actions.push({ label: `Próxima lição: ${next.title}`, onClick: () => runLesson(next) });
+      if (!all && !struggled) actions.push(again);
+      actions.push({ label: 'Voltar ao início', onClick: home });
+      endScreen({ title, summary, xp, reviewTitle: 'Frases para treinar', review, actions });
     });
   }
 

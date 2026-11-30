@@ -60,7 +60,9 @@ const Exercises = (() => {
       if (ok === false && info) key(keyLabel || 'Resposta: ');
       if (ok === null && info) key('Exemplo: ');
       const next = el('button', 'btn primary', 'Continuar');
-      next.onclick = () => onAnswer(ok, { attempts });
+      // Um erro com resposta conhecida vai para a lista "Para rever" do fim da lição.
+      const review = ok === false && info ? { prompt: ex.prompt, answer: info, lang: done.keyLang } : null;
+      next.onclick = () => onAnswer(ok, { attempts, review });
       feedback.appendChild(next);
       // Depois de responder, a única ação principal é "Continuar", e o foco passa para lá
       // (o botão clicado fica desativado e o foco perder-se-ia).

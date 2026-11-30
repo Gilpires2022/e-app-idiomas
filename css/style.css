@@ -382,8 +382,24 @@ h2.unit {
 }
 
 .result { text-align: center; padding-top: var(--s6); }
-.result .xp { font-family: var(--serif); font-size: 2rem; color: var(--clay); font-weight: 600; }
-.result .btn { margin-top: var(--s4); }
+.result h1 { text-wrap: balance; }
+.result-summary { max-width: 34ch; margin: var(--s2) auto 0; text-wrap: pretty; }
+.result .xp { font-family: var(--serif); font-size: 2rem; color: var(--clay); font-weight: 600; margin: var(--s3) 0 0; }
+/* O que rever: lista à esquerda, numa folha do caderno */
+.result-review { text-align: left; margin-top: var(--s5); padding: var(--s4); background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); }
+.result-review h2 { font-size: 1.1rem; margin: 0 0 var(--s2); }
+.result-review ul { list-style: none; margin: 0; padding: 0; }
+.result-review li { padding: var(--s3) 0; border-top: 1px solid var(--line); }
+.result-review li:first-child { border-top: none; padding-top: var(--s1); }
+.result-review li .muted { margin: 0 0 var(--s1); }
+.review-line { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); }
+.review-answer { margin: 0; font-family: var(--serif); font-size: 1.15rem; overflow-wrap: anywhere; }
+.result-review .btn.play { margin: 0; flex: none; padding: var(--s1) var(--s3); }
+.review-more { margin: var(--s2) 0 0; }
+/* Próximo passo: a principal a toda a largura, as outras por baixo */
+.result-actions { display: flex; flex-direction: column; gap: var(--s2); margin-top: var(--s5); }
+.result-actions .btn { width: 100%; }
+.result-actions .btn.primary { min-height: 56px; font-size: 1.1rem; }
 
 /* Conversa com avatar */
 .conv { display: flex; flex-direction: column; gap: var(--s3); }

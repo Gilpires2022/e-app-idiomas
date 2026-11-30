@@ -50,6 +50,7 @@ const Conversation = (() => {
 
     let step = 0;
     let correct = 0;
+    const missed = []; // frases-exemplo dos passos que não saíram à primeira (para treinar no fim)
     let busy = false;
     let finished = false;
     // Passos em que o aluno já precisou de outra tentativa. Fica nesta conversa, não no guião partilhado,
@@ -111,9 +112,10 @@ const Conversation = (() => {
           reactThen('happy', () => partnerSay(scenario.steps[step].say));
         } else {
           finished = true;
-          reactThen('happy', () => partnerSay(scenario.closing, () => onDone({ correct, total: scenario.steps.length })));
+          reactThen('happy', () => partnerSay(scenario.closing, () => onDone({ correct, total: scenario.steps.length, missed })));
         }
       } else {
+        if (!retried.has(step)) missed.push(current.example);
         retried.add(step);
         hint.textContent = '';
         hint.appendChild(withLang('Tenta algo como: ', `"${current.example}"`, lang));
