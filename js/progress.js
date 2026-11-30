@@ -92,8 +92,17 @@ const Progress = (() => {
     save();
   }
 
-  function isDone(id) {
+  // Uma lição conta como feita quando, na melhor vez, acertou pelo menos metade.
+  // Abaixo disso foi tentada e fica "a rever": não sobe no contador nem faz avançar o percurso.
+  const DONE_RATIO = 0.5;
+  function isAttempted(id) {
     return id in data.completed;
+  }
+  function isDone(id) {
+    return isAttempted(id) && data.completed[id] >= DONE_RATIO;
+  }
+  function needsReview(id) {
+    return isAttempted(id) && !isDone(id);
   }
 
   // Regista uma resposta numa área. Chamado pelas lições e pelo diagnóstico.
@@ -235,6 +244,8 @@ const Progress = (() => {
     addXp,
     completeLesson,
     isDone,
+    isAttempted,
+    needsReview,
     render,
     touchStreak,
     recordEvidence,

@@ -518,5 +518,5 @@ const Exercises = (() => {
     if (Speech.supportsVoice || Speech.canRecord) extras.appendChild(privacy);
   }
 
-  return { render };
+  return { render, voiceErrorText };
 })();

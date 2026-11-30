@@ -181,12 +181,15 @@ const Placement = (() => {
             if (ex.level && ex.level !== 'A1' && ex.level !== 'Pré-A1') return;
             const key = `L:${lesson.id}#${idx}`;
             lookup[key] = { ...ex, lesson };
-            (byArea[ex.competency] = byArea[ex.competency] || []).push({ key, difficulty: ex.difficulty || 1 });
+            // "seen": a lição já foi tentada, e o aluno já viu esta pergunta e a resposta.
+            const seen = Progress.isAttempted(lesson.id);
+            (byArea[ex.competency] = byArea[ex.competency] || []).push({ key, difficulty: ex.difficulty || 1, seen });
           })
         )
       );
     }
-    Object.values(byArea).forEach((list) => list.sort((a, b) => a.difficulty - b.difficulty));
+    // Perguntas ainda não vistas primeiro; as das lições feitas só entram se a área não tiver outras.
+    Object.values(byArea).forEach((list) => list.sort((a, b) => a.seen - b.seen || a.difficulty - b.difficulty));
     const poolsByLevel = {};
     if (typeof Bank !== 'undefined') {
       LevelTest.CLIMB.forEach((level) => {
@@ -696,7 +699,8 @@ const Placement = (() => {
     // O passo seguinte vem do nível estimado: a primeira lição por fazer desse nível.
     const code = placementLevelCode(est);
     const next = suggestedLesson(lang, code, (id) => Progress.isDone(id));
-    const actions = el('div', 'actions');
+    // Próximos passos empilhados, a toda a largura, como nos outros ecrãs de fim.
+    const actions = el('div', 'result-actions');
     if (next) {
       const where = lessonLevel(lang, next.id);
       if (est && est.level && where) {

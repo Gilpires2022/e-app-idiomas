@@ -34,6 +34,16 @@ function loadProgress(store) {
   ok('e-app-idiomas:progress' in store, 'migração: chave antiga mantida como cópia de segurança');
 }
 
+// ---- 1b. Lição feita só com metade certa; abaixo disso fica "a rever" ----
+{
+  const P = loadProgress({});
+  P.completeLesson('en-u1-l1', 2 / 7);
+  ok(!P.isDone('en-u1-l1') && P.needsReview('en-u1-l1') && P.isAttempted('en-u1-l1'), 'lição a 29%: tentada, a rever, não feita');
+  P.completeLesson('en-u1-l1', 0.5);
+  ok(P.isDone('en-u1-l1') && !P.needsReview('en-u1-l1'), 'lição a 50%: feita');
+  ok(!P.isAttempted('en-u1-l2') && !P.needsReview('en-u1-l2'), 'lição por abrir: nem feita nem a rever');
+}
+
 // ---- 2. Perfis isolados ----
 {
   const store = {};

@@ -155,7 +155,8 @@ const Conversation = (() => {
       try {
         handleUser(await Speech.listen(lang));
       } catch (err) {
-        hint.textContent = 'Não consegui ouvir (' + err.message + '). Escreve a resposta.';
+        // A mesma explicação amigável dos exercícios, sem códigos técnicos.
+        hint.textContent = Exercises.voiceErrorText(err.message);
       } finally {
         Avatar.setListening(false);
         mic.disabled = busy || finished;

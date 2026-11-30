@@ -226,7 +226,8 @@
       );
     } else if (nextLesson) {
       // Uma só ação principal: continuar onde o aluno está.
-      const go = el('button', 'btn primary next-lesson', `${doneCount ? 'Continuar' : 'Começar'}: ${nextLesson.title}`);
+      const verb = Progress.needsReview(nextLesson.id) ? 'Rever' : doneCount ? 'Continuar' : 'Começar';
+      const go = el('button', 'btn primary next-lesson', `${verb}: ${nextLesson.title}`);
       go.onclick = () => runLesson(nextLesson);
       wrap.appendChild(go);
     } else {
@@ -265,12 +266,14 @@
         unit.lessons.forEach((lesson) => {
           const row = el('button', 'lesson-row');
           const isDone = Progress.isDone(lesson.id);
-          const pct = isDone ? Math.round(Progress.data.completed[lesson.id] * 100) + '%' : '';
-          row.setAttribute('aria-label', `${lesson.title}${isDone ? ', concluída, ' + pct : ''}`);
+          const toReview = Progress.needsReview(lesson.id);
+          const pct = isDone || toReview ? Math.round(Progress.data.completed[lesson.id] * 100) + '%' : '';
+          const state = isDone ? `, concluída, ${pct}` : toReview ? `, a rever, ${pct} certas` : '';
+          row.setAttribute('aria-label', `${lesson.title}${state}`);
           row.innerHTML = `
-            <span class="lesson-icon" aria-hidden="true">${isDone ? '✅' : '📘'}</span>
+            <span class="lesson-icon" aria-hidden="true">${isDone ? '✅' : toReview ? '🔁' : '📘'}</span>
             <span>${lesson.title}</span>
-            <span class="lesson-meta">${pct}</span>`;
+            <span class="lesson-meta${toReview ? ' review' : ''}">${toReview ? 'a rever · ' + pct : pct}</span>`;
           row.onclick = () => runLesson(lesson);
           box.appendChild(row);
         });
@@ -342,8 +345,38 @@
   }
 
   // Próxima lição sugerida (a primeira por fazer do nível estimado), depois de gravar o progresso.
-  function nextSuggested(lang) {
-    return suggestedLesson(lang, placementLevelCode(Progress.placementFor(lang)), (id) => Progress.isDone(id));
+  function nextSuggested(lang, exceptId) {
+    return suggestedLesson(lang, placementLevelCode(Progress.placementFor(lang)), (id) => id === exceptId || Progress.isDone(id));
+  }
+
+  // Sair de uma lição ou conversa já começada pede confirmação na página (perde as respostas desta vez).
+  // "started" diz se já houve alguma resposta; antes disso, sai logo.
+  function exitButton(label, question, started) {
+    const back = el('button', 'btn back', '✕ Sair');
+    back.setAttribute('aria-label', label);
+    back.onclick = () => {
+      if (!started()) return home();
+      if (screen.querySelector('.exit-confirm')) return;
+      const box = el('div', 'exit-confirm');
+      box.setAttribute('role', 'group');
+      box.setAttribute('aria-label', label);
+      const q = el('p', '', question);
+      q.tabIndex = -1;
+      const stay = el('button', 'btn primary', 'Continuar');
+      const leave = el('button', 'btn', 'Sair');
+      leave.onclick = home;
+      stay.onclick = () => {
+        box.remove();
+        back.focus();
+      };
+      const acts = el('div', 'actions');
+      acts.append(stay, leave);
+      box.append(q, acts);
+      back.after(box);
+      window.scrollTo(0, 0);
+      q.focus({ preventScroll: true });
+    };
+    return back;
   }
 
   function runLesson(lesson) {
@@ -358,9 +391,12 @@
     function step() {
       if (index >= total) return finish();
       screen.innerHTML = '';
-      const back = el('button', 'btn back', '✕ Sair');
-      back.setAttribute('aria-label', 'Sair da lição');
-      back.onclick = home;
+      const exerciseBox = el('div', 'exercise');
+      const back = exitButton(
+        'Sair da lição',
+        'Sair da lição? Perdes as respostas desta vez. O que já tinhas feito antes fica guardado.',
+        () => index > 0 || exerciseBox.classList.contains('answered')
+      );
       const bar = el('div', 'progress');
       bar.setAttribute('role', 'progressbar');
       bar.setAttribute('aria-valuemin', '0');
@@ -373,7 +409,6 @@
       // O progresso também em texto, à vista.
       const label = el('p', 'lesson-progress', `Exercício ${index + 1} de ${total}`);
       label.setAttribute('aria-hidden', 'true');
-      const exerciseBox = el('div', 'exercise');
       screen.append(back, bar, label, exerciseBox);
       const ex = lesson.exercises[index];
       Exercises.render(ex, lang, exerciseBox, (ok, meta) => {
@@ -418,7 +453,7 @@
       }
 
       // Próximo passo: a lição seguinte; se a lição custou muito, repetir passa a ser a ação principal.
-      const next = nextSuggested(lang);
+      const next = nextSuggested(lang, lesson.id);
       const struggled = answered > 0 && ratio < 0.5;
       const again = { label: 'Repetir esta lição', onClick: () => runLesson(lesson) };
       const actions = [];
@@ -435,14 +470,16 @@
 
   function runConversation(scenario) {
     screen.innerHTML = '';
-    const back = el('button', 'btn back', '✕ Sair');
-    back.setAttribute('aria-label', 'Sair da conversa');
-    back.onclick = home;
+    const box = el('div', 'conv-box');
+    const back = exitButton(
+      'Sair da conversa',
+      'Sair da conversa? Esta conversa não fica guardada.',
+      () => !!box.querySelector('.bubble.me')
+    );
     const partnerName = (course().partner && course().partner.name) || 'o avatar';
     const title = el('h1', 'conv-title', `Conversa: ${scenario.title}`);
     title.tabIndex = -1;
     const goal = el('p', 'muted small', `Responde ao que ${partnerName} disser, a falar ou a escrever. Se não acertares, há uma sugestão.`);
-    const box = el('div', 'conv-box');
     screen.append(back, title, goal, box);
     focusTitle(screen);
 
@@ -457,7 +494,10 @@
       let summary;
       if (all) summary = `Respondeste às ${total} falas de ${partnerName} sem precisar de sugestão.`;
       else if (!correct) summary = 'Todas as falas precisaram de uma sugestão, e isso também é praticar. À segunda vez já sai mais fácil.';
-      else summary = `Respondeste a ${correct} de ${total} falas à primeira. As outras saíram com uma sugestão, e isso também é praticar.`;
+      else {
+        const rest = total - correct;
+        summary = `Respondeste a ${correct} de ${total} falas à primeira. ${rest === 1 ? 'A outra saiu' : `As outras ${rest} saíram`} com uma sugestão, e isso também é praticar.`;
+      }
       const review = missed.map((answer) => ({ answer, lang }));
       // Como na lição: se custou muito, repetir a conversa passa a ser a ação principal.
       const next = courseValidated(lang) ? nextSuggested(lang) : null;

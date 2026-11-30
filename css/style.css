@@ -77,6 +77,7 @@ h1 {
   font-size: 2rem;
   line-height: 1.2;
   letter-spacing: -0.01em;
+  text-wrap: balance;
   margin: var(--s2) 0 var(--s3);
 }
 
@@ -242,7 +243,7 @@ h2.unit {
 }
 .progress .fill { height: 100%; background: var(--olive); transition: width 0.3s; }
 
-.prompt { font-family: var(--serif); font-size: 1.4rem; line-height: 1.35; margin: var(--s2) 0 var(--s4); }
+.prompt { font-family: var(--serif); font-size: 1.4rem; line-height: 1.35; margin: var(--s2) 0 var(--s4); text-wrap: balance; }
 
 /* Escolhas (pílulas) */
 .chips { display: flex; flex-wrap: wrap; gap: var(--s2); }
@@ -500,7 +501,7 @@ h2.unit {
   75% { transform: translateX(4px); }
 }
 
-.muted { color: var(--muted); }
+.muted { color: var(--muted); text-wrap: pretty; }
 .small { font-size: 0.9rem; margin: var(--s1) 0; }
 .level { font-family: var(--serif); font-size: 1.8rem; font-weight: 600; margin: var(--s1) 0; }
 
@@ -598,6 +599,12 @@ h2.unit {
 .controls { flex-wrap: wrap; }
 .controls-label { flex-basis: 100%; }
 .controls-label + .chips { flex-basis: 100%; }
+/* Lição a rever e confirmação de saída */
+.lesson-meta.review { color: var(--clay); font-weight: 600; }
+.exit-confirm { margin: var(--s2) 0 var(--s4); padding: var(--s4); background: var(--card); border: 1px solid var(--edge); border-radius: var(--radius); }
+.exit-confirm p { margin: 0; font-weight: 600; }
+.exit-confirm p:focus { outline: none; }
+.exit-confirm .actions .btn { flex: 1 1 10em; }
 .controls-label { font-size: 0.9rem; color: var(--muted); margin: var(--s3) 0 var(--s1); font-weight: 600; letter-spacing: 0.02em; }
 .confirm-box { margin-top: var(--s2); color: var(--ink); }
 .confirm-box p { margin: 0; }
@@ -605,7 +612,8 @@ h2.unit {
 /* Autoavaliação em dois grupos */
 .check-group { border: none; margin: var(--s4) 0 0; padding: 0; }
 .check-group legend { padding: 0; font-weight: 600; margin-bottom: var(--s1); }
-.level-reveal { font-size: 3rem; margin: 0 0 var(--s3); }
+.level-reveal { font-size: 2.6rem; line-height: 1.1; margin: 0 0 var(--s3); text-wrap: balance; }
+.checkpoint > .btn.primary { display: block; width: 100%; min-height: 56px; margin-top: var(--s4); }
 
 /* Novo perfil e campos de escrita */
 .new-profile { display: grid; gap: var(--s2); margin: var(--s3) 0; padding: var(--s3); border: 1px solid var(--line); border-radius: var(--radius); }
