@@ -332,6 +332,8 @@ h2.unit {
 .btn.opt.wrong:disabled { opacity: 1; }
 /* Depois de responder, "Verificar", "Falar" e afins saem; fica só "Continuar". */
 .answered .body .btn.primary { display: none; }
+.answered .speak-alt,
+.answered .body form.typing { display: none; } /* depois de responder, escrever e saltar já não servem */
 .answer-key { margin-top: var(--s1); }
 
 .transcript { min-height: 1.4em; margin: var(--s3) 0; color: var(--muted); }
@@ -348,9 +350,15 @@ h2.unit {
   text-wrap: balance;
   overflow-wrap: break-word;
 }
-.speak-alt { margin-top: var(--s3); }
-.actions.speak-alt .btn { flex: 1 1 auto; }
+/* Falar é a única ação principal; escrever e saltar ficam como texto discreto por baixo */
+.btn.speak-mic { display: block; width: 100%; min-height: 56px; font-size: 1.1rem; margin-top: var(--s2); }
+.speak-alt { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 var(--s5); margin-top: var(--s2); }
+.transcript:empty,
+.word-check:empty { display: none; }
 .privacy { margin-top: var(--s5); font-size: 0.9rem; color: var(--muted); }
+.practice { margin-top: var(--s4); border-top: 1px solid var(--line); padding-top: var(--s2); }
+.practice .btn { margin: var(--s2) var(--s2) 0 0; }
+.practice summary,
 .privacy summary {
   cursor: pointer;
   min-height: 48px;

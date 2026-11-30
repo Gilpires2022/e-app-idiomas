@@ -46,7 +46,8 @@ const Exercises = (() => {
       if (answered) return;
       answered = true;
       if (!attempts) attempts = 1; // uma resposta concluída conta como uma tentativa
-      body.querySelectorAll('button, input').forEach((b) => (b.disabled = true));
+      // Fecha a resposta, mas deixa ativos os botões marcados para praticar depois (ouvir o modelo, gravar).
+      body.querySelectorAll('button:not([data-keep]), input').forEach((b) => (b.disabled = true));
       feedback.className = 'feedback ' + (ok === true ? 'ok' : ok === false ? 'bad' : 'neutral');
       feedback.innerHTML = '';
       const title = customTitle || (ok === true ? 'Correto! 🎉' : ok === false ? 'Ainda não.' : 'Resposta guardada sem verificação');
@@ -336,10 +337,12 @@ const Exercises = (() => {
     body.appendChild(target);
 
     const model = el('button', 'btn play', '🔊 Ouvir modelo');
+    model.dataset.keep = '';
     model.onclick = () => Speech.speak(ex.say, lang);
     body.appendChild(model);
 
     const out = el('div', 'transcript', '');
+    let lastTyped = false;
     const wordsBox = el('div', 'word-check');
     let tries = 0;
     let over = false;
@@ -356,7 +359,7 @@ const Exercises = (() => {
         wordsBox.appendChild(chip);
       });
       wordsBox.appendChild(
-        el('p', 'muted small', 'Indica se a frase foi dita. Não avalia a pronúncia.')
+        el('p', 'muted small', lastTyped ? 'Indica se a frase foi escrita.' : 'Indica se a frase foi dita. Não avalia a pronúncia.')
       );
     }
 
@@ -366,6 +369,7 @@ const Exercises = (() => {
       done.attempt();
       const score = similarity(text, ex.say);
       const ok = score >= 0.8;
+      lastTyped = typed;
       out.textContent = `${typed ? 'Escreveste' : 'Ouvi'}: "${text}"`;
       showWords(text);
       if (ok) {
@@ -394,7 +398,7 @@ const Exercises = (() => {
       input.placeholder = 'Escreve o que dirias...';
       input.autocomplete = 'off';
       input.setAttribute('aria-label', 'Escreve a frase');
-      const send = el('button', 'btn primary', 'Enviar');
+      const send = el('button', Speech.supportsVoice ? 'btn' : 'btn primary', 'Enviar');
       send.type = 'submit';
       form.append(input, send);
       form.onsubmit = (e) => {
@@ -407,10 +411,10 @@ const Exercises = (() => {
     }
 
     // Saídas sempre disponíveis: responder por escrito ou saltar. Saltar não conta como erro.
-    const alt = el('div', 'actions speak-alt');
-    typeBtn = el('button', 'btn', 'Responder por escrito');
+    const alt = el('div', 'speak-alt');
+    typeBtn = el('button', 'btn quiet', 'Responder por escrito');
     typeBtn.onclick = addTyping;
-    const skipBtn = el('button', 'btn', 'Saltar');
+    const skipBtn = el('button', 'btn quiet', 'Saltar');
     skipBtn.onclick = () => {
       over = true;
       done(null, null, 'Exercício saltado. Não conta como erro.');
@@ -418,7 +422,7 @@ const Exercises = (() => {
     alt.append(typeBtn, skipBtn);
 
     if (Speech.supportsVoice) {
-      const mic = el('button', 'btn primary', '🎤 Falar');
+      const mic = el('button', 'btn primary speak-mic', '🎤 Falar');
       mic.onclick = async () => {
         mic.disabled = true;
         mic.textContent = '🎤 A ouvir...';
@@ -432,7 +436,8 @@ const Exercises = (() => {
           if (!over) mic.disabled = false;
         }
       };
-      body.append(mic, alt);
+      model.after(mic);
+      body.appendChild(alt);
     } else {
       body.appendChild(alt);
       out.textContent = 'Este browser não tem reconhecimento de voz. Podes responder por escrito abaixo.';
@@ -448,7 +453,11 @@ const Exercises = (() => {
 
     // Pronúncia: gravação do próprio aluno, para ouvir e comparar com o modelo.
     if (Speech.canRecord) {
+      const practice = el('details', 'practice');
+      practice.appendChild(el('summary', '', 'Comparar a pronúncia'));
+      practice.appendChild(el('p', 'muted small', 'Grava a tua voz e ouve-a ao lado do modelo. Não conta para a resposta.'));
       const recBtn = el('button', 'btn', '⏺ Gravar a minha voz');
+      recBtn.dataset.keep = '';
       const compare = el('div', 'compare');
       let recorder = null;
 
@@ -475,17 +484,20 @@ const Exercises = (() => {
           audio
         );
         const modelAgain = el('button', 'btn play', '🔊 Ouvir o modelo outra vez');
+        modelAgain.dataset.keep = '';
         modelAgain.onclick = () => Speech.speak(ex.say, lang);
         compare.appendChild(modelAgain);
         compare.appendChild(el('p', '', 'Como achas que ficou a pronúncia, comparada com o modelo?'));
         Object.keys(REFLECTION).forEach((label) => {
           const b = el('button', 'btn', label);
+          b.dataset.keep = '';
           b.onclick = () => compare.appendChild(el('p', 'muted small', REFLECTION[label]));
           compare.appendChild(b);
         });
       };
 
-      body.append(recBtn, compare);
+      practice.append(recBtn, compare);
+      body.appendChild(practice);
     } else {
       body.appendChild(
         el('p', 'muted small', 'Este browser não permite gravar a voz, por isso a pronúncia não pode ser comparada.')
