@@ -389,15 +389,58 @@ h2.unit {
 .conv { display: flex; flex-direction: column; gap: var(--s3); }
 .conv-box { padding: var(--s4); border-radius: var(--radius-lg); background: var(--card); border: 1px solid var(--line); }
 .avatar { text-align: center; }
-.avatar-svg { width: 150px; height: 150px; }
-.avatar-name { margin-top: var(--s1); font-weight: 600; }
-.avatar.speaking .avatar-svg { animation: bob 0.5s ease-in-out infinite alternate; }
-@keyframes bob { from { transform: translateY(0); } to { transform: translateY(-3px); } }
-.mouth.open { transform-origin: 100px 120px; }
-.avatar.speaking .mouth.closed { display: none; }
-.avatar:not(.speaking) .mouth.open { display: none; }
-.avatar.speaking .mouth.open { animation: talk 0.25s ease-in-out infinite alternate; }
-@keyframes talk { from { transform: scaleY(0.3); } to { transform: scaleY(1.4); } }
+.avatar-svg { width: 160px; height: 160px; overflow: visible; }
+.avatar-name { margin-top: var(--s1); font-family: var(--serif); font-weight: 600; font-size: 1.05rem; }
+
+/* Partes do rosto que se movem: cada uma roda ou escala a partir do próprio centro */
+.avatar .head,
+.avatar .eyes,
+.avatar .pupils,
+.avatar .brow,
+.avatar .mouth,
+.avatar .listen-waves path { transform-box: fill-box; transform-origin: center; }
+.avatar .head { transform-origin: 50% 90%; transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1); }
+.avatar .pupils { transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1); }
+.avatar .brow { transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1); }
+
+/* Uma boca por estado: em repouso, a falar, contente, em dúvida */
+.avatar .mouth { display: none; }
+.avatar .m-rest { display: inline; }
+.avatar.speaking .m-rest,
+.avatar.happy .m-rest,
+.avatar.doubt .m-rest { display: none; }
+.avatar.speaking .m-talk { display: inline; animation: talk 0.22s ease-in-out infinite alternate; }
+.avatar.happy:not(.speaking) .m-happy { display: inline; }
+.avatar.doubt:not(.speaking) .m-doubt { display: inline; }
+@keyframes talk { from { transform: scaleY(0.35); } to { transform: scaleY(1.15); } }
+
+/* Pestanejar (o JS acrescenta .blink por instantes) */
+.avatar.blink .eyes { transform: scaleY(0.12); }
+.avatar .eyes-happy { display: none; }
+.avatar.happy:not(.speaking) .eyes { display: none; }
+.avatar.happy:not(.speaking) .eyes-happy { display: inline; }
+
+/* Olhar: a falar, desvia-se um pouco; quando é a vez do aluno, olha em frente */
+.avatar.speaking .pupils { transform: translate(-2.5px, 1px); }
+/* Dúvida: uma sobrancelha sobe e a cabeça inclina */
+.avatar.doubt .brow-r { transform: translateY(-4px) rotate(-8deg); }
+.avatar.doubt .head { transform: rotate(-4deg); }
+/* A ouvir: cabeça inclinada para o aluno e ondas junto à orelha */
+.avatar .listen-waves { display: none; }
+.avatar.listening .listen-waves { display: inline; }
+.avatar.listening .head { transform: rotate(4deg); }
+.avatar.listening .listen-waves path { animation: wave 1.2s ease-out infinite; }
+.avatar.listening .listen-waves .w2 { animation-delay: 0.2s; }
+.avatar.listening .listen-waves .w3 { animation-delay: 0.4s; }
+@keyframes wave { 0% { opacity: 0.15; } 40% { opacity: 1; } 100% { opacity: 0.15; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .avatar .head,
+  .avatar .pupils,
+  .avatar .brow { transition: none; }
+  .avatar.speaking .m-talk,
+  .avatar.listening .listen-waves path { animation: none; }
+}
 
 .chat { display: flex; flex-direction: column; gap: var(--s2); }
 .bubble { max-width: 82%; padding: var(--s3) var(--s4); border-radius: 16px; }

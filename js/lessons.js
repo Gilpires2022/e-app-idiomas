@@ -103,7 +103,7 @@ const COURSES = {
     flag: 'EN',
     lang: 'en',
     review: { status: 'validado', publicNote: 'Conteúdo revisto pelo autor do projeto. Ainda sem revisão de um falante nativo.', note: 'Validado pelo utilizador (Gilberto Pires, responsável do projeto) em 2026-11-28, para uso familiar. Conteúdo escrito pelo assistente.' },
-    partner: { name: 'Emma', skin: '#f1c7a5', hair: '#6b4226' },
+    partner: { name: 'Nina' },
     units: [
       {
         id: 'en-u1',
@@ -252,7 +252,7 @@ const COURSES = {
     flag: 'FR',
     lang: 'fr',
     review: { status: 'validado', publicNote: 'Conteúdo revisto pelo autor do projeto. Ainda sem revisão de um falante nativo.', note: 'Validado pelo utilizador (Gilberto Pires, responsável do projeto) em 2026-11-28, para uso familiar. Primeira lição escrita pelo assistente; sem revisão de falante nativo.' },
-    partner: { name: 'Camille', skin: '#f3cfb0', hair: '#3a2a1f' },
+    partner: { name: 'Nina' },
     units: [
       {
         id: 'fr-u1',
@@ -310,7 +310,7 @@ const COURSES = {
     flag: 'ES',
     lang: 'es',
     review: { status: 'validado', publicNote: 'Conteúdo revisto pelo autor do projeto. Ainda sem revisão de um falante nativo.', note: 'Validado pelo utilizador (Gilberto Pires, responsável do projeto) em 2026-11-28, para uso familiar. Primeira lição escrita pelo assistente; sem revisão de falante nativo.' },
-    partner: { name: 'Lucía', skin: '#f5d0b0', hair: '#2b1d14' },
+    partner: { name: 'Nina' },
     units: [
       {
         id: 'es-u1',

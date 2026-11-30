@@ -84,6 +84,15 @@ const Conversation = (() => {
       });
     }
 
+    // Reação do avatar à resposta (sorriso ou dúvida), e só depois a fala seguinte.
+    // Com "movimento reduzido", a fala segue logo.
+    function reactThen(kind, next) {
+      setBusy(true);
+      Avatar.react(kind);
+      const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+      setTimeout(next, reduced ? 0 : 700);
+    }
+
     // Devolve true quando a resposta foi aceite para análise (o campo só se limpa nesse caso).
     function handleUser(raw) {
       const text = (raw || '').trim();
@@ -99,16 +108,16 @@ const Conversation = (() => {
         if (!retried.has(step)) correct++;
         step++;
         if (step < scenario.steps.length) {
-          partnerSay(scenario.steps[step].say);
+          reactThen('happy', () => partnerSay(scenario.steps[step].say));
         } else {
           finished = true;
-          partnerSay(scenario.closing, () => onDone({ correct, total: scenario.steps.length }));
+          reactThen('happy', () => partnerSay(scenario.closing, () => onDone({ correct, total: scenario.steps.length })));
         }
       } else {
         retried.add(step);
         hint.textContent = '';
         hint.appendChild(withLang('Tenta algo como: ', `"${current.example}"`, lang));
-        partnerSay(current.retry);
+        reactThen('doubt', () => partnerSay(current.retry));
       }
       return true;
     }
@@ -122,11 +131,13 @@ const Conversation = (() => {
       if (busy || finished) return;
       mic.disabled = true;
       mic.textContent = '🎤 A ouvir...';
+      Avatar.setListening(true);
       try {
         handleUser(await Speech.listen(lang));
       } catch (err) {
         hint.textContent = 'Não consegui ouvir (' + err.message + '). Escreve a resposta.';
       } finally {
+        Avatar.setListening(false);
         mic.disabled = busy || finished;
         mic.textContent = '🎤 Falar';
       }
