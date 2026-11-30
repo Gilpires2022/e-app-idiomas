@@ -144,7 +144,11 @@ const Exercises = (() => {
   // O aluno toca nas palavras para as colocar na ordem certa; tocar numa palavra da resposta devolve-a.
   function buildOrder(ex, lang, body, done) {
     const bank = el('div', 'bank');
+    bank.setAttribute('role', 'group');
+    bank.setAttribute('aria-label', 'Palavras por escolher');
     const answer = el('div', 'answer');
+    answer.setAttribute('role', 'group');
+    answer.setAttribute('aria-label', 'A tua frase. Toca numa palavra para a tirar.');
     const check = el('button', 'btn primary', 'Verificar');
     const chosen = [];
 
@@ -366,7 +370,7 @@ const Exercises = (() => {
         wordsBox.appendChild(chip);
       });
       wordsBox.appendChild(
-        el('p', 'muted small', lastTyped ? 'Indica se a frase foi escrita.' : 'Indica se a frase foi dita. Não avalia a pronúncia.')
+        el('p', 'muted small', lastTyped ? 'Mostra que palavras foram escritas.' : 'Mostra que palavras foram reconhecidas. Não avalia a pronúncia.')
       );
     }
 

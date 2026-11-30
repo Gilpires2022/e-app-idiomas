@@ -255,10 +255,10 @@ const Placement = (() => {
     return `Ainda são poucas respostas (${r.total}), por isso é só uma primeira impressão. Com mais exercícios, a leitura fica mais segura.`;
   }
 
-  function rowFor(r) {
+  function rowFor(r, skipped) {
     const row = el('details', 'comp-row');
     const summary = el('summary');
-    const st = badgeFor(r);
+    const st = skipped && r.total < MIN_EVIDENCE ? { label: 'Não avaliada nesta sessão', cls: 'neutral' } : badgeFor(r);
     summary.append(el('span', 'area-name', r.competency.label), el('span', 'badge ' + st.cls, st.label));
     // A comparação com a autoavaliação fica à vista, sem abrir a linha.
     if (r.reported) {
@@ -280,8 +280,8 @@ const Placement = (() => {
   }
 
   // A ressalva das tentativas aparece uma só vez, por baixo da lista das áreas.
-  function areaList(wrap, rows) {
-    rows.forEach((r) => wrap.appendChild(rowFor(r)));
+  function areaList(wrap, rows, skipped = new Set()) {
+    rows.forEach((r) => wrap.appendChild(rowFor(r, skipped.has(r.competency.id))));
     if (rows.some((r) => r.attempts !== null)) {
       wrap.appendChild(
         el('p', 'muted small area-footnote', '* As tentativas são só contexto: mais tentativas não indicam, por si só, falta de competência.')
@@ -484,9 +484,12 @@ const Placement = (() => {
       const title = el('h1', '', 'Teste terminado');
       title.tabIndex = -1;
       wrap.appendChild(title);
-      wrap.appendChild(
-        el('p', '', res.level ? `O teu nível estimado é ${res.level}.` : 'Não houve respostas suficientes para estimar um nível.')
-      );
+      if (res.level) {
+        wrap.appendChild(el('p', 'muted', 'O teu nível estimado'));
+        wrap.appendChild(el('p', 'level level-reveal', res.level));
+      } else {
+        wrap.appendChild(el('p', '', 'Não houve respostas suficientes para estimar um nível.'));
+      }
       wrap.appendChild(
         el('p', 'muted small', 'Antes de veres os resultados, uma pergunta rápida: em que áreas gostarias de praticar mais? Podes avançar sem escolher.')
       );
@@ -620,6 +623,12 @@ const Placement = (() => {
     wrap.appendChild(el('p', 'muted', 'Podes escolher mais do que uma, mudar a seleção ou avançar sem escolher nada.'));
 
     const current = new Set((Progress.selfAssessmentFor(lang) || { ids: [] }).ids);
+    const groups = {
+      areas: el('fieldset', 'check-group'),
+      unsure: el('fieldset', 'check-group'),
+    };
+    groups.areas.appendChild(el('legend', '', 'Áreas'));
+    groups.unsure.appendChild(el('legend', '', 'Ou, se não tens a certeza'));
     const inputs = SELF_OPTIONS.map((o) => {
       const label = el('label', 'check');
       const input = el('input');
@@ -627,9 +636,10 @@ const Placement = (() => {
       input.value = o.id;
       input.checked = current.has(o.id);
       label.append(input, el('span', '', o.label));
-      wrap.appendChild(label);
+      (o.special ? groups.unsure : groups.areas).appendChild(label);
       return input;
     });
+    wrap.append(groups.areas, groups.unsure);
     inputs.forEach((input) => {
       input.addEventListener('change', () => {
         if (!UNCERTAIN.includes(input.value) || !input.checked) return;
@@ -701,30 +711,9 @@ const Placement = (() => {
     actions.appendChild(plan);
     wrap.appendChild(actions);
 
+    // Cada área aparece uma só vez: as que ainda não têm dados (ou foram saltadas) dizem-no no próprio estado.
     wrap.appendChild(el('h2', 'unit', 'Por área'));
-    areaList(wrap, rows);
-
-    // Uma área saltada nesta sessão aparece só uma vez (como "não avaliada nesta sessão").
-    const pending = rows.filter(
-      (r) => ['sem-evidencia', 'nao-avaliado', 'sem-conteudo'].includes(r.status) && !skipped.has(r.competency.id)
-    );
-    const notYet = [
-      ...pending.map((r) =>
-        r.status === 'sem-conteudo'
-          ? `${r.competency.label}: ainda não há exercícios neste idioma`
-          : `${r.competency.label}: precisamos de mais respostas`
-      ),
-      ...[...skipped].map((id) => {
-        const c = COMPETENCIES.find((x) => x.id === id);
-        return `${c ? c.label : id}: não avaliada nesta sessão`;
-      }),
-    ];
-    if (notYet.length) {
-      wrap.appendChild(el('h2', 'unit', 'Ainda por avaliar'));
-      const card = el('div', 'card');
-      notYet.forEach((t) => card.appendChild(el('p', 'muted small', '• ' + t)));
-      wrap.appendChild(card);
-    }
+    areaList(wrap, rows, skipped);
 
     screen.appendChild(wrap);
     focusTitle(wrap);

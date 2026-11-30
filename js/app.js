@@ -20,7 +20,8 @@
   function controls(wrap) {
     const box = el('section', 'controls');
 
-    const langLabel = el('h2', 'controls-label', 'Idioma');
+    // Rótulos simples (não títulos): o título da página é o nome do curso, logo abaixo.
+    const langLabel = el('p', 'controls-label', 'Idioma');
     langLabel.id = 'lang-label';
     const langs = el('div', 'chips');
     langs.setAttribute('role', 'group');
@@ -38,7 +39,7 @@
       langs.appendChild(b);
     });
 
-    const profLabel = el('h2', 'controls-label', 'Quem está a estudar?');
+    const profLabel = el('p', 'controls-label', 'Quem está a estudar?');
     profLabel.id = 'prof-label';
     const profs = el('div', 'chips');
     profs.setAttribute('role', 'group');
@@ -94,13 +95,26 @@
   function resetButton(wrap) {
     const active = Progress.activeProfile();
     const reset = el('button', 'btn small', `Reiniciar o progresso de ${active.name}`);
+    // Confirmação na própria página (sem janela do browser), como em "Recomeçar do início".
     reset.onclick = () => {
-      const ok = window.confirm(
-        `Apagar todo o progresso de ${active.name}? Isto inclui XP, lições, respostas, autoavaliação e diagnóstico. Não pode ser desfeito.`
-      );
-      if (!ok) return;
-      Progress.resetActive();
-      home();
+      const box = el('div', 'confirm-box');
+      const q = el('p', '', `Apagar todo o progresso de ${active.name}? Isto inclui XP, lições, respostas, autoavaliação e diagnóstico. Não pode ser desfeito.`);
+      q.tabIndex = -1;
+      const yes = el('button', 'btn danger', 'Sim, apagar o progresso');
+      yes.onclick = () => {
+        Progress.resetActive();
+        home();
+      };
+      const no = el('button', 'btn', 'Não, manter');
+      no.onclick = () => {
+        box.replaceWith(reset);
+        reset.focus();
+      };
+      const acts = el('div', 'actions');
+      acts.append(yes, no);
+      box.append(q, acts);
+      reset.replaceWith(box);
+      q.focus();
     };
     wrap.appendChild(reset);
   }
@@ -244,7 +258,7 @@
         box.open = unit === currentUnit || (!currentUnit && unit === units[0]);
         const summary = el('summary');
         summary.append(
-          el('span', 'unit-title', unit.title),
+          el('span', 'unit-title', unit.title.replace(/\s*\(contexto:[^)]*\)\s*$/, '')),
           el('span', 'unit-meta', `${unit.level ? unit.level + ' · ' : ''}${done}/${total}`)
         );
         box.appendChild(summary);
@@ -344,7 +358,7 @@
     function step() {
       if (index >= total) return finish();
       screen.innerHTML = '';
-      const back = el('button', 'btn back', '✕');
+      const back = el('button', 'btn back', '✕ Sair');
       back.setAttribute('aria-label', 'Sair da lição');
       back.onclick = home;
       const bar = el('div', 'progress');
@@ -421,7 +435,7 @@
 
   function runConversation(scenario) {
     screen.innerHTML = '';
-    const back = el('button', 'btn back', '✕');
+    const back = el('button', 'btn back', '✕ Sair');
     back.setAttribute('aria-label', 'Sair da conversa');
     back.onclick = home;
     const partnerName = (course().partner && course().partner.name) || 'o avatar';
