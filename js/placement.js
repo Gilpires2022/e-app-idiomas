@@ -523,7 +523,15 @@ const Placement = (() => {
         });
 
       if (ex.type === 'speak') {
+        // A frase a dizer aparece sempre, antes dos botões, mesmo antes de ligar o microfone.
+        const sayTarget = () => {
+          const t = el('p', 'say-target', ex.say);
+          t.lang = lang;
+          return t;
+        };
         if (!Speech.supportsVoice) {
+          body.appendChild(el('h1', 'prompt', ex.prompt));
+          body.appendChild(sayTarget());
           skipped.add(ex.competency);
           body.appendChild(
             el('p', 'notice', 'Este browser não tem reconhecimento de voz, por isso a expressão oral não foi avaliada.')
@@ -534,6 +542,7 @@ const Placement = (() => {
           return;
         }
         body.appendChild(el('h1', 'prompt', ex.prompt));
+        body.appendChild(sayTarget());
         body.appendChild(
           el('p', 'notice', 'Esta parte avalia a expressão oral com o microfone. Se preferires, podes saltá-la, e isso não conta como erro.')
         );
