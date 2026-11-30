@@ -288,7 +288,66 @@ const Exercises = (() => {
     const keywords = norm(ex.answer).split(' ');
     const accepted = (ex.accept || []).map(norm);
 
+    // Uma frase com uma palavra noutra língua, para o leitor de ecrã: partes em português e partes em "lang".
+    const mixed = (cls, parts) => {
+      const p = el('p', cls);
+      parts.forEach((part) => {
+        if (typeof part === 'string') p.appendChild(document.createTextNode(part));
+        else {
+          // Palavras da língua estudada: entre «» e a negrito, lidas com a voz dessa língua.
+          const w = el('strong', 'diag-word');
+          w.appendChild(withLang('', part.t, lang));
+          p.append('«', w, '»');
+        }
+      });
+      return p;
+    };
+
+    // Erro de estrutura reconhecido: diz com calma o que mudar, com a explicação e a frase certa.
+    function showDiagnosis(diag) {
+      report.innerHTML = '';
+      report.classList.add('diagnosed');
+      const n = diag.spans.length;
+      report.appendChild(el('p', 'diag-title', n === 1 ? 'Estás muito perto! Só há uma parte a acertar.' : `Estás perto! Há ${n} partes a acertar.`));
+      const list = el('ul', 'diag-list');
+      diag.spans.forEach((s) => {
+        const li = el('li');
+        const got = s.got.join(' ');
+        const want = s.want.join(' ');
+        let line;
+        if (!s.got.length) line = mixed('', ['Falta ', { t: want }, s.after ? ' depois de ' : '', s.after ? { t: s.after } : '', '.']);
+        else if (!s.want.length) line = mixed('', ['Aqui ', { t: got }, ' está a mais.']);
+        else line = mixed('', ['Em vez de ', { t: got }, ', aqui usa-se ', { t: want }, '.']);
+        li.appendChild(line);
+        if (s.hint) li.appendChild(el('p', 'diag-hint', s.hint));
+        list.appendChild(li);
+      });
+      report.appendChild(list);
+      report.appendChild(el('p', 'small diag-label', 'A frase fica assim:'));
+      const target = el('p', 'diag-target');
+      target.appendChild(withLang('', diag.target, lang));
+      report.appendChild(target);
+      report.appendChild(el('p', 'muted small', 'Enganos de estrutura fazem parte de aprender. Tenta outra vez.'));
+      const retry = el('button', 'btn primary', 'Tentar outra vez');
+      retry.onclick = () => {
+        report.innerHTML = '';
+        report.classList.remove('diagnosed');
+        input.focus();
+      };
+      // Ver a resposta conta como erro, sem drama: a frase certa fica no retorno.
+      const giveUp = el('button', 'btn', 'Ver a resposta e continuar');
+      giveUp.onclick = () => {
+        input.disabled = true;
+        done(false, ex.answer);
+      };
+      report.append(retry, giveUp);
+      retry.focus({ preventScroll: true });
+    }
+
     function showMiss(said) {
+      const diag = diagnoseWriting(input.value, [ex.answer, ...(ex.accept || [])], lang);
+      if (diag) return showDiagnosis(diag);
+      report.classList.remove('diagnosed');
       const heard = ' ' + said + ' ';
       const found = keywords.filter((w) => heard.includes(' ' + w + ' '));
       const missing = keywords.filter((w) => !found.includes(w));

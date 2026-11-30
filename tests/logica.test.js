@@ -224,5 +224,28 @@ function loadProgress(store) {
   ok(ctx.code(null) === null, 'sem estimativa não há código');
 }
 
+// ---- 7. Diagnóstico de escrita: erros de estrutura descritos com uma explicação ----
+{
+  const ctx = makeEnv({});
+  vm.createContext(ctx);
+  vm.runInContext(read('util.js') + '\nthis.D = diagnoseWriting;', ctx);
+  const D = ctx.D;
+  const a = D('I had win the game', ['I won the game.'], 'en');
+  ok(a && a.spans.length === 1 && a.spans[0].got.join(' ') === 'had win' && a.spans[0].want.join(' ') === 'won', '"had win" é apontado como troca por "won"');
+  ok(a && /passado simples/.test(a.spans[0].hint), '"had win": explicação do passado simples');
+  const b = D('Yesterday I win the race', ['Yesterday I won the race.'], 'en');
+  ok(b && /já aconteceu/.test(b.spans[0].hint), '"win" em vez de "won": explicação do passado');
+  const c = D('She live in Madrid', ['She lives in Madrid.'], 'en');
+  ok(c && /-s/.test(c.spans[0].hint), '"she live": explicação do -s');
+  const d = D('I have twenty years', ['I am twenty years old.'], 'en');
+  ok(d && d.spans.some((s) => /idade/.test(s.hint || '')), '"I have twenty years": a idade diz-se com "be"');
+  const e = D('I have win the game', ['I have won the game.'], 'en');
+  ok(e && /particípio/.test(e.spans[0].hint), '"have win": explicação do particípio');
+  ok(D('banana', ['I won the game.'], 'en') === null, 'frase longe de tudo: sem diagnóstico (não se inventa um erro)');
+  ok(D('I won the game', ['I won the game.'], 'en') === null, 'frase certa: sem diagnóstico');
+  const f = D('Yo tengo veinte año', ['Tengo veinte años.', 'Yo tengo veinte años.'], 'es');
+  ok(f && f.spans.length === 1 && f.spans[0].want[0] === 'años' && f.spans[0].hint === null, 'outras línguas: mostra a diferença sem inventar uma explicação');
+}
+
 console.log(failures ? `\n${failures} falha(s)` : '\nTodos os testes passaram');
 process.exit(failures ? 1 : 0);

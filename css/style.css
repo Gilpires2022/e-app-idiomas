@@ -656,6 +656,16 @@ h2.unit {
   gap: 6px;
 }
 .write-report .btn { justify-self: start; }
+/* Diagnóstico de escrita: o que mudar, com uma explicação em tom calmo */
+.write-report.diagnosed { background: var(--clay-soft); border-color: transparent; }
+.diag-title { margin: 0; font-weight: 600; }
+.diag-list { margin: 0; padding-left: 1.2em; display: grid; gap: var(--s2); }
+.diag-list p { margin: 0; }
+.diag-hint { font-size: 0.95rem; color: var(--ink); margin-top: 2px; }
+.diag-word { font-weight: 700; }
+.diag-label { margin: var(--s2) 0 0; }
+.diag-target { margin: 0; font-family: var(--serif); font-size: 1.15rem; }
+.write-report.diagnosed .muted { color: var(--ink); }
 .write-report:empty { display: none; } /* sem relatório, não há caixa vazia */
 
 /* Teste de nível: oferta no primeiro arranque e ponto de paragem entre níveis */
