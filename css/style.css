@@ -226,7 +226,8 @@ h2.unit {
 }
 .profile-tools .btn.small { margin-top: var(--s2); }
 @media (prefers-reduced-motion: reduce) {
-  .unit-box > summary::before { transition: none; }
+  .unit-box > summary::before,
+  .comp-row > summary::before { transition: none; }
 }
 
 /* Progresso: fio fino */
@@ -516,9 +517,23 @@ h2.unit {
 }
 .comp-row > summary::-webkit-details-marker { display: none; }
 .comp-row > summary:hover .area-name { text-decoration: underline; text-underline-offset: 3px; }
-.area-name { font-weight: 600; }
+/* Seta como nas unidades: mostra que a linha abre */
+.comp-row > summary::before {
+  content: '';
+  flex: none;
+  width: 0.5em;
+  height: 0.5em;
+  border-right: 2px solid var(--muted);
+  border-bottom: 2px solid var(--muted);
+  transform: rotate(-45deg);
+  transition: transform 0.15s ease-out;
+}
+.comp-row[open] > summary::before { transform: translateY(-0.15em) rotate(45deg); }
+.area-name { font-weight: 600; flex: 1 1 10em; min-width: 0; }
+.comp-row .badge { margin-left: auto; }
+.area-self { flex-basis: 100%; padding-left: calc(0.5em + var(--s3)); font-size: 0.9rem; color: var(--muted); }
 .comp-row .badge { white-space: normal; max-width: 100%; }
-.area-more { padding: 0 0 var(--s3); }
+.area-more { padding: 0 0 var(--s3) calc(0.5em + var(--s3)); }
 .area-more p:first-child { margin-top: 0; }
 .area-footnote { margin-top: var(--s3); }
 
@@ -539,22 +554,18 @@ h2.unit {
 .check { display: flex; align-items: center; gap: var(--s2); min-height: 48px; }
 .check input { flex: none; width: 20px; height: 20px; accent-color: var(--ink); } /* não encolhe quando o texto quebra linha */
 
-/* Idiomas: escolha em cartões compactos */
-.lang-cards { display: flex; flex-wrap: wrap; gap: var(--s2); margin: var(--s2) 0 var(--s4); }
-.lang-card {
+/* Percurso: o idioma em texto e as sugestões extra recolhidas */
+.plan-lang { margin: var(--s1) 0 var(--s4); }
+.more-recs { margin: var(--s2) 0; }
+.more-recs > summary {
   min-height: 48px;
-  padding: var(--s2) var(--s4);
-  font: inherit;
-  text-align: left;
-  border: 1.5px solid var(--edge);
-  background: var(--card);
-  color: var(--ink);
-  border-radius: var(--radius);
+  display: flex;
+  align-items: center;
   cursor: pointer;
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
-.lang-card.active { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
-.lang-card:disabled { opacity: 0.6; cursor: default; }
-.lang-card small { display: block; color: var(--muted); }
 
 .actions { display: flex; flex-wrap: wrap; gap: var(--s2); margin-top: var(--s4); }
 .actions .btn { flex: 1; }

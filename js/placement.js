@@ -1,7 +1,8 @@
 // Percurso personalizado: diagnóstico inicial, autoavaliação, comparação com os resultados e recomendações.
 // Tudo é uma estimativa baseada nos exercícios feitos, não uma certificação oficial.
 const Placement = (() => {
-  const MIN_EVIDENCE = 2; // respostas mínimas numa área para concluir algo sobre ela
+  const MIN_EVIDENCE = 2; // respostas mínimas numa área para dar uma primeira impressão
+  const SOLID_EVIDENCE = 5; // abaixo disto, a impressão aparece como "Primeiros sinais", sem alarme
   let ctx = { onStartLesson: () => {}, onHome: () => {} };
 
   const screenEl = () => document.getElementById('screen');
@@ -122,6 +123,7 @@ const Placement = (() => {
       return {
         competency: c,
         status,
+        early: e.total >= MIN_EVIDENCE && e.total < SOLID_EVIDENCE,
         correct: e.correct,
         total: e.total,
         rate,
@@ -238,14 +240,34 @@ const Placement = (() => {
   }
 
   // Uma linha por área: o nome e o estado à vista; a explicação, a nota e as contagens abrem-se ao tocar.
+  // Com poucas respostas, o estado aparece como "Primeiros sinais", em tom neutro: não se afirma mais do que se mede.
+  function badgeFor(r) {
+    // Indicada pelo aluno com uma só resposta: não dizer "sem dados" ao lado de "1 de 1 certa".
+    if (r.status === 'so-autoavaliacao' && r.total) return { label: 'Indicada por ti, ainda com poucos dados', cls: 'neutral' };
+    if (!r.early) return STATUS[r.status];
+    const lean = r.rate >= 0.7 ? ': a correr bem' : r.rate < 0.5 ? ': a praticar' : '';
+    return { label: 'Primeiros sinais' + lean, cls: 'neutral' };
+  }
+
+  // A explicação de cada estado; com poucas respostas, diz só que é uma primeira impressão.
+  function messageFor(r) {
+    if (!r.early) return MESSAGES[r.status];
+    return `Ainda são poucas respostas (${r.total}), por isso é só uma primeira impressão. Com mais exercícios, a leitura fica mais segura.`;
+  }
+
   function rowFor(r) {
     const row = el('details', 'comp-row');
     const summary = el('summary');
-    const st = STATUS[r.status];
+    const st = badgeFor(r);
     summary.append(el('span', 'area-name', r.competency.label), el('span', 'badge ' + st.cls, st.label));
+    // A comparação com a autoavaliação fica à vista, sem abrir a linha.
+    if (r.reported) {
+      const seen = r.total ? `os exercícios: ${r.correct} de ${r.total} ${r.total === 1 ? 'certa' : 'certas'}` : 'ainda sem exercícios feitos';
+      summary.appendChild(el('span', 'area-self', `Indicaste esta área · ${seen}`));
+    }
     row.appendChild(summary);
     const more = el('div', 'area-more');
-    more.appendChild(el('p', 'muted small', MESSAGES[r.status]));
+    more.appendChild(el('p', 'muted small', messageFor(r)));
     if (r.competency.note) more.appendChild(el('p', 'muted small', r.competency.note));
     if (r.total) {
       more.appendChild(el('p', 'muted small', `${r.correct} de ${r.total} ${r.total === 1 ? 'certa' : 'certas'}${r.trend ? ' · ' + r.trend : ''}`));
@@ -296,6 +318,9 @@ const Placement = (() => {
     const back = el('button', 'btn back', '← Início');
     back.onclick = ctx.onHome;
     wrap.append(back, el('h1', '', 'O meu percurso'));
+    // O idioma muda-se no ecrã inicial; aqui só se diz qual é, para não haver dois seletores.
+    const langInfo = LANGUAGES.find((l) => l.code === lang);
+    if (langInfo) wrap.appendChild(el('p', 'muted plan-lang', `${langInfo.flag} · ${langInfo.name}. Para mudar de idioma, volta ao início.`));
     if (notice) wrap.appendChild(el('p', 'notice', notice));
 
     // Diagnóstico em pausa: retomar fica logo no topo, não no fim da página.
@@ -323,22 +348,6 @@ const Placement = (() => {
       resume.append(go, restart);
       wrap.appendChild(resume);
     }
-
-    const langs = el('div', 'lang-cards');
-    LANGUAGES.forEach((l) => {
-      const b = el('button', 'lang-card' + (l.code === lang ? ' active' : ''), `${l.flag} · ${l.name}`);
-      if (!l.available) {
-        b.disabled = true;
-        b.appendChild(el('small', '', 'em preparação'));
-      } else {
-        b.onclick = () => {
-          Progress.setLang(l.code);
-          showPlan(l.code);
-        };
-      }
-      langs.appendChild(b);
-    });
-    wrap.appendChild(langs);
 
     const placement = Progress.placementFor(lang);
     if (placement && placement.level) wrap.appendChild(estimateCard(placement));
@@ -369,10 +378,12 @@ const Placement = (() => {
     const minLevel = Math.max(0, LEVEL_ORDER.indexOf(placedCode));
     const levelIdx = (l) => LEVEL_ORDER.indexOf(lessonLevel(lang, l.id));
     const used = new Set();
+    // Uma sugestão à vista; as outras ficam recolhidas em "Ver mais".
+    let moreBox = null;
     recs.forEach(({ row, lessons }, k) => {
       const card = el('div', 'card');
-      card.appendChild(el('p', '', `${row.competency.label}: ${STATUS[row.status].label.toLowerCase()}`));
-      card.appendChild(el('p', 'muted small', MESSAGES[row.status]));
+      card.appendChild(el('p', '', `${row.competency.label}: ${badgeFor(row).label.toLowerCase()}`));
+      card.appendChild(el('p', 'muted small', messageFor(row)));
       const free = lessons.filter((l) => !used.has(l.id));
       if (lessons.length && !free.length) {
         card.appendChild(el('p', 'muted small', 'A lição sugerida acima também pratica esta área.'));
@@ -392,7 +403,14 @@ const Placement = (() => {
       } else {
         card.appendChild(el('p', 'muted small', 'Ainda não há exercícios desta área neste idioma.'));
       }
-      wrap.appendChild(card);
+      if (k === 0) return wrap.appendChild(card);
+      if (!moreBox) {
+        moreBox = el('details', 'more-recs');
+        const extra = recs.length - 1;
+        moreBox.appendChild(el('summary', '', extra === 1 ? 'Ver mais 1 sugestão' : `Ver mais ${extra} sugestões`));
+        wrap.appendChild(moreBox);
+      }
+      moreBox.appendChild(card);
     });
 
     wrap.appendChild(
