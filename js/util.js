@@ -57,7 +57,7 @@ const EN_CONTRACTIONS = {
   werent: 'were not', havent: 'have not', hasnt: 'has not', hadnt: 'had not', cant: 'can not', cannot: 'can not',
   wont: 'will not', wouldnt: 'would not', couldnt: 'could not', shouldnt: 'should not', mustnt: 'must not',
   wouldve: 'would have', couldve: 'could have', shouldve: 'should have', mightve: 'might have', mustve: 'must have',
-  wheres: 'where is', whats: 'what is', whos: 'who is', hows: 'how is', thats: 'that is', theres: 'there is',
+  its: 'it is', wheres: 'where is', whats: 'what is', whos: 'who is', hows: 'how is', thats: 'that is', theres: 'there is',
 };
 function answerKey(s, lang) {
   let t = norm(s);
@@ -149,7 +149,7 @@ function enHint(got, want, prev) {
   }
   // "live" -> "lives": he/she/it
   if (got.length === 1 && want.length === 1 && (want[0] === got[0] + 's' || want[0] === got[0] + 'es' || (got[0].endsWith('y') && want[0] === got[0].slice(0, -1) + 'ies'))) {
-    return `Com «he», «she» ou «it», o verbo no presente leva -s: «${w}».`;
+    return `O sujeito é uma só pessoa ou coisa (he, she, it, «the price»…), por isso o verbo no presente leva -s: «${w}».`;
   }
   // "I have 20 years" -> "I am 20 years old": a idade diz-se com be
   if (got.some((x) => EN_AUX_PERFECT.includes(x)) && want.some((x) => EN_BE.includes(x))) {
@@ -161,6 +161,108 @@ function enHint(got, want, prev) {
   }
   // "me" -> "my"
   if (g === 'me' && w === 'my') return 'Para dizer «o meu» ou «a minha», usa-se «my».';
+  // Sujeito em falta: "Is not only…" -> "It is not only…"
+  if (!got.length && want.length === 1 && EN_SUBJECTS.includes(want[0])) {
+    return want[0] === 'it' || want[0] === 'there'
+      ? `Em inglês, a frase precisa sempre de sujeito. Em português dizemos só «é…» ou «há…», mas em inglês é «${w} is…».`
+      : `Em inglês, o sujeito não se omite: tem de aparecer «${w}» antes do verbo.`;
+  }
+  // a / an
+  if (g === 'a' && w === 'an') return 'Antes de uma palavra que começa por som de vogal, usa-se «an» (an apple, an hour).';
+  if (g === 'an' && w === 'a') return 'Antes de uma palavra que começa por som de consoante, usa-se «a» (a book, a university).';
+  // do / does / did em falta nas negativas e perguntas
+  if (!got.length && want.some((x) => ['do', 'does', 'did'].includes(x))) {
+    return 'Em inglês, as perguntas e as frases negativas precisam do auxiliar «do», «does» ou «did».';
+  }
+  // "doesn't likes" -> "doesn't like"
+  if (got.length === 1 && want.length === 1 && (got[0] === want[0] + 's' || got[0] === want[0] + 'es') && ['do', 'does', 'did', 'not', 'to', 'can', 'will', 'would', 'should', 'must'].includes(prev)) {
+    return `Depois de «${prev}», o verbo fica na forma base, sem -s: «${w}».`;
+  }
+  // do / does trocados
+  if ((g === 'do' && w === 'does') || (g === 'does' && w === 'do')) {
+    return '«does» usa-se com he, she, it (uma só pessoa ou coisa); «do» com I, you, we, they.';
+  }
+  // is / are trocados
+  if (got.length === 1 && want.length === 1 && EN_BE.includes(got[0]) && EN_BE.includes(want[0])) {
+    return `A forma de «be» depende do sujeito: I am, he/she/it is, we/you/they are. Aqui é «${w}».`;
+  }
+  // preposições
+  if (got.length === 1 && want.length === 1 && EN_PREPS.includes(got[0]) && EN_PREPS.includes(want[0])) {
+    return `Aqui a preposição certa é «${w}». As preposições em inglês nem sempre correspondem às do português, por isso vale a pena decorar a expressão inteira.`;
+  }
+  return null;
+}
+const EN_SUBJECTS = ['it', 'there', 'i', 'you', 'he', 'she', 'we', 'they'];
+const EN_PREPS = ['in', 'on', 'at', 'to', 'for', 'of', 'from', 'with', 'by', 'about'];
+
+// Espanhol: explicações para enganos frequentes de quem fala português.
+const ES_SER = ['soy', 'eres', 'es', 'somos', 'sois', 'son', 'fue', 'era'];
+const ES_ESTAR = ['estoy', 'estás', 'está', 'estamos', 'estáis', 'están', 'estaba'];
+const ES_TENER = ['tengo', 'tienes', 'tiene', 'tenemos', 'tenéis', 'tienen'];
+function esHint(got, want, prev, next, target = []) {
+  const w = want.join(' ');
+  const g1 = got.length === 1 ? got[0] : null;
+  const w1 = want.length === 1 ? want[0] : null;
+  if (g1 && w1 && ES_SER.includes(g1) && ES_ESTAR.includes(w1))
+    return `Aqui usa-se «estar» («${w}»): fala de um estado ou de onde algo está (contento, cansado, en casa), e não do que alguém é.`;
+  if (g1 && w1 && ES_ESTAR.includes(g1) && ES_SER.includes(w1))
+    return `Aqui usa-se «ser» («${w}»): fala do que alguém ou algo é (profissão, origem, características).`;
+  if (got.some((x) => ES_SER.includes(x) || ES_ESTAR.includes(x)) && want.some((x) => ES_TENER.includes(x)) && target.includes('años'))
+    return 'Em espanhol, a idade diz-se com «tener»: «Tengo veinte años», como em português «tenho».';
+  if ((g1 === 'gusta' && w1 === 'gustan') || (g1 === 'gustan' && w1 === 'gusta'))
+    return '«gusta» usa-se com uma coisa ou com um verbo (me gusta leer); «gustan» com várias coisas (me gustan los libros).';
+  if (g1 && w1 && ES_ARTICLES[g1] && ES_ARTICLES[w1]) return articleHint(g1, w1, next, ES_ARTICLES);
+  if (g1 && w1 && /(ar|er|ir)$/.test(w1) && ['gusta', 'encanta', 'quiero', 'puedo', 'debo', 'a', 'prefiero', 'necesito'].includes(prev || ''))
+    return `Depois de «${prev}», o verbo fica no infinitivo: «${w}».`;
+  if (!got.length && want.length === 1 && ['a', 'al'].includes(w1) && prev && /^(visit|llam|ayud|ve|conoc)/.test(prev))
+    return 'Em espanhol, quando o complemento é uma pessoa, junta-se «a»: «visito a mis abuelos».';
+  return null;
+}
+
+// Francês: explicações para enganos frequentes de quem fala português.
+const FR_ETRE = ['suis', 'es', 'est', 'sommes', 'êtes', 'sont'];
+const FR_AVOIR = ['jai', 'ai', 'as', 'a', 'avons', 'avez', 'ont'];
+function frHint(got, want, prev, next, target = []) {
+  const w = want.join(' ');
+  const g1 = got.length === 1 ? got[0] : null;
+  const w1 = want.length === 1 ? want[0] : null;
+  if (got.some((x) => FR_ETRE.includes(x)) && want.some((x) => FR_AVOIR.includes(x)) && target.includes('ans'))
+    return 'Em francês, a idade diz-se com «avoir»: «J\'ai vingt ans», como em português «tenho».';
+  if (!got.length && w1 && ['ne', 'n'].includes(w1))
+    return 'A negação em francês tem duas partes, à volta do verbo: «ne … pas» (je ne parle pas). Aqui falta o «ne».';
+  if (!got.length && w1 === 'pas')
+    return 'A negação em francês tem duas partes, à volta do verbo: «ne … pas». Aqui falta o «pas».';
+  if (got.length === 2 && w1 && ['je', 'le', 'la', 'de', 'me', 'te', 'se', 'ne', 'que'].includes(got[0]) && (w1 === got[0][0] + got[1] || w1 === 'qu' + got[1]))
+    return `Antes de uma palavra que começa por vogal, «${got[0]}» perde a vogal e leva apóstrofo («${got[0].slice(0, -1)}'…»).`;
+  if (g1 && w1 && FR_ARTICLES[g1] && FR_ARTICLES[w1]) return articleHint(g1, w1, next, FR_ARTICLES);
+  if (g1 && w1 && /(er|ir|re)$/.test(w1) && ['aime', 'aimer', 'adore', 'veux', 'peux', 'dois', 'vais', 'va', 'faut', 'préfère', 'voudrais', 'et'].includes(prev || ''))
+    return `Depois de «${prev}», o verbo fica no infinitivo: «${w}».`;
+  if (g1 && w1 && FR_ETRE.includes(g1) && FR_ETRE.includes(w1))
+    return `A forma de «être» depende do sujeito: je suis, tu es, il/elle est, nous sommes, vous êtes, ils sont. Aqui é «${w}».`;
+  return null;
+}
+
+// Artigos: [género, número]. Explica a diferença de género ou de número com a palavra seguinte.
+const ES_ARTICLES = { el: ['m', 's'], la: ['f', 's'], los: ['m', 'p'], las: ['f', 'p'], un: ['m', 's'], una: ['f', 's'], unos: ['m', 'p'], unas: ['f', 'p'] };
+const FR_ARTICLES = { le: ['m', 's'], la: ['f', 's'], les: ['x', 'p'], un: ['m', 's'], une: ['f', 's'], des: ['x', 'p'] };
+function articleHint(g, w, noun, table) {
+  const [gg, gn] = table[g];
+  const [wg, wn] = table[w];
+  const n = noun ? `«${noun}»` : 'a palavra seguinte';
+  if (gn !== wn) return `${n} está no ${wn === 'p' ? 'plural' : 'singular'}, por isso o artigo é «${w}».`;
+  if (gg !== wg && wg !== 'x') return `${n} é uma palavra ${wg === 'f' ? 'feminina' : 'masculina'} nesta língua, por isso o artigo é «${w}». O género nem sempre é igual ao do português.`;
+  return `Aqui o artigo certo é «${w}».`;
+}
+
+// Explicação geral, quando não há uma regra da língua: troca de forma, acento, palavra em falta ou a mais.
+function genericHint(got, want) {
+  if (got.length === 1 && want.length === 1) {
+    const [g, w] = [got[0], want[0]];
+    if (withoutAccents(g) === withoutAccents(w)) return `É a palavra certa, só muda o acento: «${w}».`;
+    let k = 0;
+    while (k < g.length && k < w.length && g[k] === w[k]) k++;
+    if (k >= 3 || (k >= 2 && Math.min(g.length, w.length) <= 4)) return `É a palavra certa, mas noutra forma: «${w}».`;
+  }
   return null;
 }
 
@@ -211,43 +313,114 @@ function wordDiff(a, b) {
 
 // Palavras de uma frase como foram escritas (com maiúsculas), alinhadas com as palavras normalizadas.
 function displayWords(text, lang) {
-  const words = String(text)
+  const out = [];
+  String(text)
     .normalize('NFKC')
     .replace(INVISIBLE, '')
-    .split(/[\s\p{Pd}\u2212]+/u)
-    .map((w) => w.replace(NOT_WORD, ''))
-    .filter((w) => norm(w));
+    .split(/[\s\p{Pd}−]+/u)
+    .forEach((tok) => {
+      const clean = tok.replace(/[^\p{L}\p{N}\p{M}'’]/gu, '').replace(/^['’]+|['’]+$/g, '');
+      if (!norm(clean)) return;
+      const k = answerKey(clean, lang).split(' ');
+      if (k.length === 1) out.push(clean);
+      else k.forEach((w, i) => out.push(i === 0 && /^\p{Lu}/u.test(clean) ? w[0].toUpperCase() + w.slice(1) : w));
+    });
   const keyWords = answerKey(text, lang).split(' ');
-  return words.length === keyWords.length ? words : keyWords;
+  return out.length === keyWords.length ? out : keyWords;
 }
 
-// Diagnóstico: { target, spans:[{ got, want, after, hint }] } quando a frase está perto de uma resposta
-// prevista e há no máximo 3 troços diferentes; null quando não dá para dizer com segurança o que mudar.
-function diagnoseWriting(text, candidates, lang) {
-  const said = answerKey(text, lang).split(' ').filter(Boolean);
+// Diagnóstico de uma resposta escrita que não foi aceite.
+// Devolve { target, close, spans:[{ got, want, after, hint, kind }], notes:[...] }:
+//   close = a frase está perto de uma resposta prevista, e cada troço diferente é explicado
+//           (com a razão quando há uma regra conhecida, ou só com o que mudar quando não há);
+//   notes = explicações próprias do exercício ("mistakes": [[expressão regular, explicação], …]) que se aplicam.
+// Quando a frase está longe de tudo (close = false), não se inventam erros: só as notas e a frase certa.
+// Devolve null para uma frase vazia ou igual a uma prevista.
+function diagnoseWriting(text, candidates, lang, mistakes) {
+  const key = answerKey(text, lang);
+  const said = key.split(' ').filter(Boolean);
   if (!said.length) return null;
+  const notes = (mistakes || [])
+    .filter(([re]) => (re instanceof RegExp ? re : new RegExp(re, 'u')).test(key))
+    .map(([, hint]) => hint);
   let best = null;
   candidates.forEach((c) => {
     const want = answerKey(c, lang).split(' ').filter(Boolean);
-    if (want.length < 2) return;
+    if (!want.length) return;
     const diff = wordDiff(said, want);
-    if (!best || diff.distance < best.diff.distance) best = { c, want, diff };
+    const score = diff.distance / Math.max(want.length, said.length);
+    if (!best || score < best.score) best = { c, want, diff, score };
   });
   if (!best || !best.diff.distance) return null;
   const { diff, want, c } = best;
-  const limit = Math.max(2, Math.ceil(want.length * 0.5));
-  if (diff.distance > limit || diff.spans.length > 3 || diff.equal < Math.ceil(want.length / 2)) return null;
   const shown = displayWords(c, lang);
   const shownSaid = displayWords(text, lang);
-  return {
-    target: c,
-    spans: diff.spans.map((s) => ({
-      got: s.gotIdx.map((k) => shownSaid[k]),
-      want: s.wantIdx.map((k) => shown[k]),
-      after: s.afterB >= 0 ? shown[s.afterB] : null,
-      hint: lang === 'en' ? enHint(s.got, s.want, s.afterB >= 0 ? want[s.afterB] : null) : null,
-    })),
-  };
+  const close = diff.equal >= Math.max(1, Math.ceil(want.length * 0.4)) && diff.spans.length <= 6 && want.length >= 2;
+  if (!close) return { target: c, close: false, spans: [], notes };
+
+  // Junta "the only" / "only the": a mesma palavra fora do sítio é um só erro de ordem.
+  const raw = diff.spans.map((sp) => ({ ...sp }));
+  const merged = [];
+  for (let k = 0; k < raw.length; k++) {
+    const a = raw[k];
+    const b = raw[k + 1];
+    if (b) {
+      const startB = (a.wantIdx.length ? a.wantIdx[a.wantIdx.length - 1] : a.afterB) + 1;
+      const between = [];
+      for (let j = startB; j <= b.afterB; j++) between.push(j);
+      const same = (x, y) => x.length && x.join(' ') === y.join(' ');
+      const swapA = !a.want.length && !b.got.length && same(a.got, b.want);
+      const swapB = !a.got.length && !b.want.length && same(a.want, b.got);
+      if (between.length >= 1 && between.length <= 3 && (swapA || swapB)) {
+        const mid = between.map((j) => shown[j]);
+        merged.push({
+          kind: 'order',
+          got: swapA ? [...a.gotIdx.map((i) => shownSaid[i]), ...mid] : [...mid, ...b.gotIdx.map((i) => shownSaid[i])],
+          want: swapA ? [...mid, ...b.wantIdx.map((i) => shown[i])] : [...a.wantIdx.map((i) => shown[i]), ...mid],
+          afterB: a.afterB,
+        });
+        k++;
+        continue;
+      }
+    }
+    merged.push({ ...a, got: a.gotIdx.map((i) => shownSaid[i]), want: a.wantIdx.map((i) => shown[i]) });
+  }
+  const low = (arr) => arr.map((x) => answerKey(x, lang)).join(' ').split(' ').filter(Boolean);
+  const expanded = [];
+  merged.forEach((sp) => {
+    const n = sp.got.length;
+    if (sp.kind !== 'order' && n > 1 && n === sp.want.length) {
+      const g = low(sp.got);
+      const w = low(sp.want);
+      if ([...g].sort().join(' ') === [...w].sort().join(' ')) return expanded.push({ ...sp, kind: 'order' });
+      // Mesmo número de palavras: cada troca explica-se à parte (gusta -> gustan, la -> los).
+      if (!(lang === 'en' ? enHint(g, w, null) : lang === 'es' ? esHint(g, w, null, null, want) : lang === 'fr' ? frHint(g, w, null, null, want) : null))
+        return sp.got.forEach((x, i) =>
+          expanded.push({ kind: 'diff', got: [x], want: [sp.want[i]], afterB: i === 0 ? sp.afterB : -2, wantIdx: sp.wantIdx ? [sp.wantIdx[i]] : null, prevWord: i === 0 ? null : sp.want[i - 1] })
+        );
+    }
+    expanded.push(sp);
+  });
+  const left = [...notes];
+  const spans = expanded.map((sp) => {
+      const g = low(sp.got);
+      const w = low(sp.want);
+      const prev = sp.prevWord ? answerKey(sp.prevWord, lang) : sp.afterB >= 0 ? want[sp.afterB] : null;
+      const nextIdx = sp.wantIdx && sp.wantIdx.length ? sp.wantIdx[sp.wantIdx.length - 1] + 1 : sp.afterB + 1;
+      const next = want[nextIdx] || null;
+      let hint = null;
+      if (sp.kind === 'order') hint = `A ordem das palavras muda: diz-se «${sp.want.join(' ')}».`;
+      else if (lang === 'en') hint = enHint(g, w, prev);
+      else if (lang === 'es') hint = esHint(g, w, prev, next, want);
+      else if (lang === 'fr') hint = frHint(g, w, prev, next, want);
+      if (!hint && sp.kind !== 'order') hint = genericHint(g, w);
+      // Uma explicação própria do exercício que fala desta palavra substitui a explicação geral.
+      const words = sp.want.concat(sp.got).filter((x) => x.length >= 3).map((x) => x.toLowerCase());
+      const own = left.find((n) => words.some((x) => n.toLowerCase().includes(x)));
+      if (own) left.splice(left.indexOf(own), 1);
+      return { kind: sp.kind || 'diff', got: sp.got, want: sp.want, after: sp.prevWord || (sp.afterB >= 0 ? shown[sp.afterB] : null), hint: own || hint, own: !!own };
+  });
+  return { target: c, close: true, notes: left, spans };
 }
 
 // Baralha um array (sem alterar o original).

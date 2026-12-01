@@ -241,10 +241,10 @@ function loadProgress(store) {
   ok(d && d.spans.some((s) => /idade/.test(s.hint || '')), '"I have twenty years": a idade diz-se com "be"');
   const e = D('I have win the game', ['I have won the game.'], 'en');
   ok(e && /particípio/.test(e.spans[0].hint), '"have win": explicação do particípio');
-  ok(D('banana', ['I won the game.'], 'en') === null, 'frase longe de tudo: sem diagnóstico (não se inventa um erro)');
+  ok(D('banana', ['I won the game.'], 'en').close === false && !D('banana', ['I won the game.'], 'en').spans.length, 'frase longe de tudo: sem diagnóstico (não se inventa um erro)');
   ok(D('I won the game', ['I won the game.'], 'en') === null, 'frase certa: sem diagnóstico');
   const f = D('Yo tengo veinte año', ['Tengo veinte años.', 'Yo tengo veinte años.'], 'es');
-  ok(f && f.spans.length === 1 && f.spans[0].want[0] === 'años' && f.spans[0].hint === null, 'outras línguas: mostra a diferença sem inventar uma explicação');
+  ok(f && f.spans.length === 1 && f.spans[0].want[0] === 'años' && /noutra forma/.test(f.spans[0].hint), 'outras línguas: a mesma palavra noutra forma');
 }
 
 // ---- 8. Escrita: maiúsculas, hífenes e caracteres dos teclados de telemóvel não contam como erro ----
@@ -335,6 +335,52 @@ function loadProgress(store) {
   // Ordenar: aceita as outras ordens certas previstas.
   const ord = all.find(({ ex }) => ex.type === 'order' && /always \/ coffee/.test(ex.prompt));
   ok(ord && (ord.ex.accept || []).includes('In the morning I always drink coffee'), 'ordenar: "In the morning I always drink coffee" também é certo');
+}
+
+// ---- 10. Explicação erro a erro debaixo de cada resposta errada ----
+{
+  const ctx = makeEnv({});
+  vm.createContext(ctx);
+  vm.runInContext(read('util.js') + '\n' + read('lessons.js') + '\n' + read('banco.js') + '\nthis.C = COURSES; this.D = diagnoseWriting; this.check = checkWritten; this.answerKey = answerKey;', ctx);
+  const all = Object.entries(ctx.C).flatMap(([lang, c]) => c.units.flatMap((u) => u.lessons.flatMap((l) => l.exercises.map((ex) => ({ lang, ex })))));
+  const find = (re) => all.find(({ ex }) => re.test(ex.prompt || ''));
+  const diag = (re, text) => { const f = find(re); return ctx.D(text, [f.ex.answer, ...(f.ex.accept || [])], f.lang, f.ex.mistakes); };
+  // O caso do Gilberto.
+  const preco = /Não é só o preço/;
+  const g = diag(preco, "Isn't the only price that worry me, is the quality too.");
+  const txt = g ? JSON.stringify(g) : '';
+  ok(g && g.close, 'preço: a frase é comparada erro a erro');
+  ok(/«It is not…»/.test(txt) || /sujeito/.test(txt), 'preço: explica o sujeito em falta no início');
+  ok(/only the price/.test(txt) && /único preço/.test(txt), 'preço: explica «the only price» vs «only the price»');
+  ok(g && g.spans.some((s) => s.want.join(' ') === 'worries' && /-s/.test(s.hint || '')), 'preço: explica «worry» -> «worries»');
+  ok(g && g.spans.filter((s) => s.want.map((w) => w.toLowerCase()).includes('it')).length >= 1, 'preço: aponta o «it» em falta');
+  ok(ctx.check("It isn't only the price that worries me; it's the quality too.", find(preco).ex, 'en') === 'ok', 'preço: a forma certa com «it\'s the quality too» é aceite');
+  // Regras por língua.
+  const es = ctx.D('Yo soy muy contento hoy', ['Yo estoy muy contento hoy.'], 'es');
+  ok(es.close && /estar/.test(es.spans[0].hint), 'espanhol: ser/estar explicado');
+  const es2 = ctx.D('Me gusta la libros', ['Me gustan los libros.'], 'es');
+  ok(es2.close && es2.spans.some((s) => /gustan/.test(s.hint || '')) && es2.spans.some((s) => /plural/.test(s.hint || '')), 'espanhol: gusta/gustan e artigo no plural');
+  const fr = ctx.D('Je suis vingt ans', ["J'ai vingt ans."], 'fr');
+  ok(fr.close && fr.spans.some((s) => /avoir/.test(s.hint || '')), 'francês: idade com «avoir»');
+  const fr2 = ctx.D('Il parle pas anglais', ['Il ne parle pas anglais.'], 'fr');
+  ok(fr2.close && /ne … pas/.test(fr2.spans[0].hint), 'francês: «ne» da negação em falta');
+  const fr3 = ctx.D('Je aime lire', ["J'aime lire."], 'fr');
+  ok(fr3.close && /apóstrofo/.test(fr3.spans[0].hint || ''), 'francês: elisão «j\'»');
+  const en = ctx.D('She doesnt likes apples', ["She doesn't like apples."], 'en');
+  ok(en.close && /forma base/.test(en.spans[0].hint || ''), 'inglês: «doesn\'t likes»');
+  const en2 = ctx.D('I want a apple', ['I want an apple.'], 'en');
+  ok(en2.close && /vogal/.test(en2.spans[0].hint || ''), 'inglês: a / an');
+  // Todos os exercícios de escrita: uma resposta com um erro produz sempre uma explicação por troço.
+  let semExplicacao = [];
+  all.filter(({ ex }) => ex.type === 'write').forEach(({ ex, lang }) => {
+    const words = ex.answer.split(' ');
+    if (words.length < 3 || ctx.answerKey(ex.answer, lang).split(' ').length < 3 || words.some((w) => /-/.test(w))) return;
+    const errada = words.slice(0, -2).concat(words.slice(-1)).join(' '); // tira uma palavra
+    if (ctx.check(errada, ex, lang)) return; // tirar a palavra deu outra resposta certa
+    const d = ctx.D(errada, [ex.answer, ...(ex.accept || [])], lang, ex.mistakes);
+    if (!d || !d.close || !d.spans.length) semExplicacao.push(ex.answer);
+  });
+  ok(!semExplicacao.length, 'escrita: uma palavra em falta é sempre apontada' + (semExplicacao.length ? ' — falha em: ' + semExplicacao.join(' | ') : ''));
 }
 
 console.log(failures ? `\n${failures} falha(s)` : '\nTodos os testes passaram');

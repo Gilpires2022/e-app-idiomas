@@ -342,6 +342,7 @@ h2.unit {
 .answered .speak-alt,
 .answered .body form.typing { display: none; } /* depois de responder, escrever e saltar já não servem */
 .answer-key { margin-top: var(--s1); }
+.explain-list { margin: var(--s2) 0 0; padding-left: 1.2em; display: grid; gap: var(--s1); font-size: 0.95rem; }
 
 .transcript { min-height: 1.4em; margin: var(--s3) 0; color: var(--muted); }
 

@@ -77,7 +77,8 @@ const Exercises = (() => {
     // "keyLabel" substitui "Resposta: " antes da resposta certa.
     // Um erro claro diz "Ainda não."; "Quase!" fica só para quando a resposta esteve perto.
     // A língua da resposta certa: por omissão a da lição; os construtores podem mudá-la (done.keyLang).
-    const done = (ok, info, customTitle, keyLabel) => {
+    // "explain": explicações (texto ou lista de textos) que aparecem debaixo da resposta certa quando o aluno erra.
+    const done = (ok, info, customTitle, keyLabel, explain) => {
       if (answered) return;
       answered = true;
       if (!attempts) attempts = 1; // uma resposta concluída conta como uma tentativa
@@ -94,6 +95,17 @@ const Exercises = (() => {
       };
       if (ok === false && info) key(keyLabel || 'Resposta: ');
       if (ok === null && info) key('Exemplo: ');
+      const notes = ok === false ? [].concat(explain || []).filter(Boolean) : [];
+      if (notes.length) {
+        const list = el('ul', 'explain-list');
+        notes.forEach((n) => {
+          const li = el('li');
+          if (typeof n === 'string') li.textContent = n;
+          else li.appendChild(n);
+          list.appendChild(li);
+        });
+        feedback.appendChild(list);
+      }
       const next = el('button', 'btn primary', 'Continuar');
       // Um erro com resposta conhecida vai para a lista "Para rever" do fim da lição.
       const review = ok === false && info ? { prompt: ex.prompt, answer: info, lang: done.keyLang } : null;
@@ -143,6 +155,17 @@ const Exercises = (() => {
     return span;
   };
 
+  // Explicação para uma escolha errada: a do próprio item ("explain"), ou o retorno do banco quando diz mais
+  // do que a resposta; na escuta, também a frase que se ouviu.
+  function choiceExplain(ex, chosen, lang) {
+    const out = [];
+    if (ex.type === 'listen' && ex.say && ex.say !== ex.answer) out.push(withLang('A gravação dizia: ', ex.say, lang));
+    const own = (ex.explainWrong && ex.explainWrong[chosen]) || ex.explain || (typeof EXPLICACOES !== 'undefined' && EXPLICACOES[ex.id]);
+    if (own) out.push(own);
+    else if (ex.feedback && !/^A resposta certa é/.test(ex.feedback)) out.push(ex.feedback);
+    return out;
+  }
+
   function buildChoice(ex, lang, body, done) {
     const mark = (btn, text) => btn.appendChild(srText(text));
     const optLang = optionsLang(ex, lang);
@@ -163,7 +186,7 @@ const Exercises = (() => {
             }
           });
         }
-        done(right, ex.answer);
+        done(right, ex.answer, null, null, right ? null : choiceExplain(ex, opt, lang));
       };
       body.appendChild(b);
     });
@@ -225,7 +248,21 @@ const Exercises = (() => {
       const got = norm(built).split(' ');
       const want = norm(ex.answer).split(' ');
       const misplaced = want.filter((w, k) => got[k] !== w).length;
-      done(false, ex.answer, misplaced <= 2 && want.length > 2 ? 'Quase! A ordem está perto.' : null);
+      // Onde a ordem se desvia: as palavras certas do início e a que vem a seguir.
+      let k = 0;
+      while (k < want.length && got[k] === want[k]) k++;
+      const shown = ex.answer.split(' ');
+      const where = k === 0
+        ? withLang('A frase começa por ', shown[0], lang)
+        : withLang(`As primeiras ${k === 1 ? 'palavra está certa' : k + ' palavras estão certas'}. Depois de «${shown[k - 1]}» vem `, shown[k] || '', lang);
+      const tips = [where];
+      if (lang === 'en' && /^(do|does|did|is|are|can|could|how|what|where)$/.test(want[0]) && got[0] !== want[0])
+        tips.push('Nas perguntas em inglês, o auxiliar (do, does, is, can…) ou a palavra interrogativa vem antes do sujeito.');
+      if (lang === 'en' && want.includes('always') && got.indexOf('always') !== want.indexOf('always'))
+        tips.push('Palavras como «always», «usually» e «never» ficam antes do verbo principal: «I always drink».');
+      if (lang === 'fr' && want.includes('pas')) tips.push('Na negação, «ne» e «pas» ficam à volta do verbo: «il n\'aime pas».');
+      if (lang === 'es' && want[0] === 'no') tips.push('Em espanhol, «no» fica antes do verbo e dos pronomes: «no le gusta».');
+      done(false, ex.answer, misplaced <= 2 && want.length > 2 ? 'Quase! A ordem está perto.' : null, null, tips);
     };
 
     body.append(answer, bank, check);
@@ -337,23 +374,59 @@ const Exercises = (() => {
       return p;
     };
 
-    // Erro de estrutura reconhecido: diz com calma o que mudar, com a explicação e a frase certa.
+    // Botões depois de uma resposta não aceite: tentar outra vez, ver a resposta (conta como erro)
+    // e, quando a frase pode estar certa por outras palavras, continuar sem verificação.
+    function actions(allowSkip) {
+      const retry = el('button', 'btn primary', 'Tentar outra vez');
+      retry.onclick = () => {
+        report.innerHTML = '';
+        report.classList.remove('diagnosed');
+        input.focus();
+      };
+      const giveUp = el('button', 'btn', 'Ver a resposta e continuar');
+      giveUp.onclick = () => {
+        input.disabled = true;
+        done(false, ex.answer);
+      };
+      report.append(retry, giveUp);
+      if (allowSkip) {
+        const skip = el('button', 'btn', 'A minha frase também está certa: continuar');
+        skip.onclick = () => {
+          input.disabled = true;
+          done(null, ex.answer);
+        };
+        report.append(skip);
+      }
+      retry.focus({ preventScroll: true });
+    }
+
+    // Explicações próprias do exercício (enganos previsíveis), em lista.
+    function showNotes(notes) {
+      if (!notes.length) return;
+      const list = el('ul', 'diag-list');
+      notes.forEach((n) => list.appendChild(el('li', 'diag-hint', n)));
+      report.appendChild(list);
+    }
+
+    // Frase perto de uma resposta prevista: cada diferença, uma a uma, com a explicação quando a há.
     function showDiagnosis(diag) {
       report.innerHTML = '';
       report.classList.add('diagnosed');
       const n = diag.spans.length;
       report.appendChild(el('p', 'diag-title', n === 1 ? 'Estás muito perto! Só há uma parte a acertar.' : `Estás perto! Há ${n} partes a acertar.`));
+      showNotes(diag.notes);
       const list = el('ul', 'diag-list');
       diag.spans.forEach((s) => {
         const li = el('li');
         const got = s.got.join(' ');
         const want = s.want.join(' ');
         let line;
-        if (!s.got.length) line = mixed('', ['Falta ', { t: want }, s.after ? ' depois de ' : '', s.after ? { t: s.after } : '', '.']);
+        if (s.kind === 'order') line = mixed('', ['Escreveste ', { t: got }, '; diz-se ', { t: want }, '.']);
+        else if (!s.got.length) line = mixed('', ['Falta ', { t: want }, s.after ? ' depois de ' : ' no início', s.after ? { t: s.after } : '', '.']);
         else if (!s.want.length) line = mixed('', ['Aqui ', { t: got }, ' está a mais.']);
         else line = mixed('', ['Em vez de ', { t: got }, ', aqui usa-se ', { t: want }, '.']);
         li.appendChild(line);
-        if (s.hint) li.appendChild(el('p', 'diag-hint', s.hint));
+        if (s.hint && (s.kind !== 'order' || s.own)) li.appendChild(el('p', 'diag-hint', s.hint));
         list.appendChild(li);
       });
       report.appendChild(list);
@@ -361,54 +434,29 @@ const Exercises = (() => {
       const target = el('p', 'diag-target');
       target.appendChild(withLang('', diag.target, lang));
       report.appendChild(target);
-      report.appendChild(el('p', 'muted small', 'Enganos de estrutura fazem parte de aprender. Tenta outra vez.'));
-      const retry = el('button', 'btn primary', 'Tentar outra vez');
-      retry.onclick = () => {
-        report.innerHTML = '';
-        report.classList.remove('diagnosed');
-        input.focus();
-      };
-      // Ver a resposta conta como erro, sem drama: a frase certa fica no retorno.
-      const giveUp = el('button', 'btn', 'Ver a resposta e continuar');
-      giveUp.onclick = () => {
-        input.disabled = true;
-        done(false, ex.answer);
-      };
-      report.append(retry, giveUp);
-      retry.focus({ preventScroll: true });
+      report.appendChild(el('p', 'muted small', 'Enganos fazem parte de aprender. Tenta outra vez.'));
+      actions(false);
     }
 
-    function showMiss(said) {
-      const diag = diagnoseWriting(input.value, [ex.answer, ...(ex.accept || [])], lang);
-      if (diag) return showDiagnosis(diag);
-      report.classList.remove('diagnosed');
-      // Compara com a resposta prevista mais parecida (não só com o exemplo), palavra a palavra.
-      const saidWords = new Set(said.split(' '));
-      const keywords = [ex.answer, ...(ex.accept || [])]
-        .map((c) => norm(c).split(' ').filter(Boolean))
-        .sort((a, b) => b.filter((w) => saidWords.has(w)).length / b.length - a.filter((w) => saidWords.has(w)).length / a.length)[0];
-      const found = keywords.filter((w) => saidWords.has(w));
-      const missing = keywords.filter((w) => !saidWords.has(w));
+    // Frase longe de todas as respostas previstas: não se inventam erros. Mostra as explicações do exercício
+    // que se aplicam e uma resposta certa, e deixa continuar se a frase estiver certa por outras palavras.
+    function showFar(diag) {
       report.innerHTML = '';
-      report.appendChild(el('p', '', found.length
-        ? 'Boa tentativa! Não consegui confirmar esta forma de responder. Pode estar certa, mas compara com o exemplo.'
-        : 'Não consegui confirmar esta resposta. Isto não quer dizer que esteja errada: compara com o exemplo.'));
-      if (found.length) report.appendChild(el('p', 'small', 'Palavras certas: ' + found.join(', ')));
-      if (missing.length) report.appendChild(el('p', 'small', 'Talvez faltem: ' + missing.join(', ')));
-      const example = el('p', 'small');
-      example.appendChild(withLang('Exemplo: ', ex.answer, lang));
-      report.appendChild(example);
-      const retry = el('button', 'btn', 'Tentar outra vez');
-      retry.onclick = () => {
-        report.innerHTML = '';
-        input.focus();
-      };
-      const skip = el('button', 'btn', 'Continuar sem verificar');
-      skip.onclick = () => {
-        input.disabled = true;
-        done(null, ex.answer);
-      };
-      report.append(retry, skip);
+      report.classList.add('diagnosed');
+      report.appendChild(el('p', 'diag-title', 'Esta frase está muito diferente das respostas previstas, por isso não consigo apontar cada erro com segurança.'));
+      showNotes(diag ? diag.notes : []);
+      report.appendChild(el('p', 'small diag-label', 'Uma resposta certa:'));
+      const target = el('p', 'diag-target');
+      target.appendChild(withLang('', (diag && diag.target) || ex.answer, lang));
+      report.appendChild(target);
+      report.appendChild(el('p', 'muted small', 'Compara com a tua frase e tenta outra vez.'));
+      actions(true);
+    }
+
+    function showMiss() {
+      const diag = diagnoseWriting(input.value, [ex.answer, ...(ex.accept || [])], lang, ex.mistakes);
+      if (diag && diag.close) return showDiagnosis(diag);
+      showFar(diag);
     }
 
     const submit = () => {
@@ -424,7 +472,7 @@ const Exercises = (() => {
         } else done(true, ex.answer);
         return;
       }
-      showMiss(said);
+      showMiss();
     };
     input.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' && !e.shiftKey) {
