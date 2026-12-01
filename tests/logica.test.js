@@ -383,5 +383,18 @@ function loadProgress(store) {
   ok(!semExplicacao.length, 'escrita: uma palavra em falta é sempre apontada' + (semExplicacao.length ? ' — falha em: ' + semExplicacao.join(' | ') : ''));
 }
 
+// ---- 11. Escolha múltipla: cada pergunta de gramática tem uma explicação para quem erra ----
+{
+  const ctx = makeEnv({});
+  vm.createContext(ctx);
+  vm.runInContext(read('util.js') + '\n' + read('explicacoes.js') + '\n' + read('lessons.js') + '\n' + read('banco.js') + '\nthis.C = COURSES; this.E = EXPLICACOES; this.B = DRAFT_ITEMS; this.S = sentenceWithAnswer;', ctx);
+  const itens = Object.values(ctx.C).flatMap((c) => c.units.flatMap((u) => u.lessons.flatMap((l) => l.exercises))).concat(ctx.B);
+  const falta = itens.filter((ex) => ex.type === 'choice' && /__/.test(ex.prompt) && !(ctx.E[ex.id] || ctx.E[ex.prompt])).map((ex) => ex.id || ex.prompt);
+  ok(!falta.length, 'escolha: todas as perguntas de completar têm explicação' + (falta.length ? ' — falta: ' + [...new Set(falta)].slice(0, 8).join(' | ') : ''));
+  const orfas = Object.keys(ctx.E).filter((k) => !itens.some((ex) => ex.id === k || ex.prompt === k));
+  ok(!orfas.length, 'escolha: nenhuma explicação aponta para uma pergunta que já não existe' + (orfas.length ? ' — ' + orfas.join(' | ') : ''));
+  ok(ctx.S('Last weekend Maria went to the beach with her friends. They swam and had lunch at a small café. It rained in the afternoon, so they went home early.\n\nWhy did they go home early?', 'It was raining', 'en') === 'It rained in the afternoon, so they went home early.', 'leitura: mostra a frase do texto com a resposta');
+}
+
 console.log(failures ? `\n${failures} falha(s)` : '\nTodos os testes passaram');
 process.exit(failures ? 1 : 0);

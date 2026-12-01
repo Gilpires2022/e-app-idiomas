@@ -160,9 +160,15 @@ const Exercises = (() => {
   function choiceExplain(ex, chosen, lang) {
     const out = [];
     if (ex.type === 'listen' && ex.say && ex.say !== ex.answer) out.push(withLang('A gravação dizia: ', ex.say, lang));
-    const own = (ex.explainWrong && ex.explainWrong[chosen]) || ex.explain || (typeof EXPLICACOES !== 'undefined' && EXPLICACOES[ex.id]);
+    const table = typeof EXPLICACOES !== 'undefined' ? EXPLICACOES : {};
+    const own = (ex.explainWrong && ex.explainWrong[chosen]) || ex.explain || table[ex.id] || table[ex.prompt];
     if (own) out.push(own);
     else if (ex.feedback && !/^A resposta certa é/.test(ex.feedback)) out.push(ex.feedback);
+    else if (ex.type === 'choice') {
+      // Leitura: mostra a frase do texto onde está a resposta (a que partilha mais palavras com ela).
+      const quote = sentenceWithAnswer(ex.prompt || '', ex.answer, lang);
+      if (quote) out.push(withLang('O texto diz: ', quote, lang));
+    }
     return out;
   }
 

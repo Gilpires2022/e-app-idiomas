@@ -423,6 +423,24 @@ function diagnoseWriting(text, candidates, lang, mistakes) {
   return { target: c, close: true, notes: left, spans };
 }
 
+// Num enunciado de leitura (texto + pergunta), a frase do texto que contém a resposta, ou null.
+// Só se o enunciado tiver um texto com várias frases e a resposta partilhar com uma delas uma palavra com conteúdo.
+function sentenceWithAnswer(prompt, answer, lang) {
+  const parts = String(prompt).split(/\n\s*\n/);
+  const text = parts.length > 1 ? parts.slice(0, -1).join(' ') : (String(prompt).match(/"([^"]{20,})"/) || [])[1];
+  if (!text) return null;
+  const sentences = text.split(/(?<=[.!?])\s+/).filter((x) => x.trim());
+  if (sentences.length < 2) return null;
+  const want = answerKey(answer, lang).split(' ').filter((w) => w.length >= 3);
+  let best = null;
+  sentences.forEach((sn) => {
+    const words = new Set(answerKey(sn, lang).split(' '));
+    const hits = want.filter((w) => words.has(w) || [...words].some((x) => x.length >= 4 && (x.startsWith(w.slice(0, 4)) && w.length >= 4))).length;
+    if (hits && (!best || hits > best.hits)) best = { sn: sn.trim(), hits };
+  });
+  return best ? best.sn : null;
+}
+
 // Baralha um array (sem alterar o original).
 const shuffle = (arr) => {
   const a = [...arr];
