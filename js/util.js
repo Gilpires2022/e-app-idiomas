@@ -441,6 +441,25 @@ function sentenceWithAnswer(prompt, answer, lang) {
   return best ? best.sn : null;
 }
 
+// Perguntas sobre o mesmo texto (ou a mesma gravação) seguidas numa lição: quantas são a partir de "start".
+// Duas ou mais formam um grupo, mostrado num só ecrã com o texto por cima e as perguntas por baixo.
+function groupSize(exercises, start) {
+  const first = exercises[start];
+  const key = (ex) => (ex.passage ? 'p:' + ex.passage : ex.type === 'listen' && ex.say && /Pergunta:|Ouve outra vez|^Ouve\./.test(ex.prompt || '') ? 's:' + ex.say : null);
+  const k = first && key(first);
+  if (!k) return 1;
+  let n = 1;
+  while (exercises[start + n] && key(exercises[start + n]) === k) n++;
+  return n;
+}
+// A pergunta sem a instrução repetida: "Lê o texto da Sarah e responde: How old…?" -> "How old…?".
+function groupQuestion(prompt) {
+  return String(prompt)
+    .replace(/^.*?\be responde:\s*/, '')
+    .replace(/^.*?\bPergunta:\s*/, '')
+    .replace(/^Ouve( outra vez)?\.\s*/, '');
+}
+
 // Baralha um array (sem alterar o original).
 const shuffle = (arr) => {
   const a = [...arr];

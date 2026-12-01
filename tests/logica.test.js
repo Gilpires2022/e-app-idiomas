@@ -396,5 +396,20 @@ function loadProgress(store) {
   ok(ctx.S('Last weekend Maria went to the beach with her friends. They swam and had lunch at a small café. It rained in the afternoon, so they went home early.\n\nWhy did they go home early?', 'It was raining', 'en') === 'It rained in the afternoon, so they went home early.', 'leitura: mostra a frase do texto com a resposta');
 }
 
+// ---- 12. Perguntas sobre o mesmo texto ficam juntas, por baixo do texto ----
+{
+  const ctx = makeEnv({});
+  vm.createContext(ctx);
+  vm.runInContext(read('util.js') + '\n' + read('lessons.js') + '\n' + read('banco.js') + '\nthis.C = COURSES; this.G = groupSize; this.Q = groupQuestion;', ctx);
+  const lesson = (id) => Object.values(ctx.C).flatMap((c) => c.units.flatMap((u) => u.lessons)).find((l) => l.id === id);
+  ['en-u1-l4', 'fr-u1-l2', 'es-u1-l2'].forEach((id) => ok(ctx.G(lesson(id).exercises, 0) === 5, `${id}: as 5 perguntas da leitura ficam juntas`));
+  const en = lesson('en-u1-l4').exercises;
+  const tom = en.findIndex((e) => /Ouve o Tom/.test(e.prompt));
+  ok(ctx.G(en, tom) === 5, 'en-u1-l4: as 5 perguntas da escuta do Tom ficam juntas');
+  ok(ctx.G(en, 5) === 1, 'uma pergunta de gramática fica sozinha');
+  ok(ctx.Q('Lê o texto da Sarah e responde: How old is Sarah?') === 'How old is Sarah?', 'grupo: a pergunta aparece sem a instrução repetida');
+  ok(ctx.Q('Ouve outra vez. A que horas é a reserva?') === 'A que horas é a reserva?', 'grupo: "Ouve outra vez" sai da pergunta');
+}
+
 console.log(failures ? `\n${failures} falha(s)` : '\nTodos os testes passaram');
 process.exit(failures ? 1 : 0);

@@ -50,15 +50,17 @@ const Exercises = (() => {
   }
 
   // Mostra o exercício dentro de "container" e chama onAnswer(ok) quando o aluno clica em Continuar.
-  function render(ex, lang, container, onAnswer) {
+  function render(ex, lang, container, onAnswer, opts = {}) {
     container.innerHTML = '';
     // O enunciado é o título do ecrã e recebe o foco quando o exercício aparece,
     // para teclado e leitores de ecrã não ficarem perdidos no topo da página.
-    const prompt = el('h1', 'prompt', ex.prompt);
+    // Num grupo (várias perguntas sobre o mesmo texto), cada pergunta é um subtítulo e o texto fica por cima, uma só vez.
+    const inGroup = !!opts.inGroup;
+    const prompt = el(inGroup ? 'h2' : 'h1', inGroup ? 'prompt group-q' : 'prompt', inGroup ? opts.question || ex.prompt : ex.prompt);
     prompt.tabIndex = -1;
     container.appendChild(prompt);
     // Exercícios de leitura: o texto fica sempre à vista, em todas as perguntas que dependem dele.
-    if (ex.passage) {
+    if (ex.passage && !inGroup) {
       const passage = el('blockquote', 'passage', ex.passage);
       passage.lang = lang;
       container.appendChild(passage);
@@ -106,14 +108,16 @@ const Exercises = (() => {
         });
         feedback.appendChild(list);
       }
-      const next = el('button', 'btn primary', 'Continuar');
       // Um erro com resposta conhecida vai para a lista "Para rever" do fim da lição.
       const review = ok === false && info ? { prompt: ex.prompt, answer: info, lang: done.keyLang } : null;
+      container.classList.add('answered');
+      // Num grupo não há "Continuar" por pergunta: a resposta fica registada e o grupo tem um só botão no fim.
+      if (inGroup) return onAnswer(ok, { attempts, review });
+      const next = el('button', 'btn primary', 'Continuar');
       next.onclick = () => onAnswer(ok, { attempts, review });
       feedback.appendChild(next);
       // Depois de responder, a única ação principal é "Continuar", e o foco passa para lá
       // (o botão clicado fica desativado e o foco perder-se-ia).
-      container.classList.add('answered');
       next.focus({ preventScroll: true });
       feedback.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
     };
@@ -133,8 +137,10 @@ const Exercises = (() => {
       write: buildWrite,
       speak: buildSpeak,
     };
-    builders[ex.type](ex, lang, body, done);
-    if (!answered) {
+    // Escuta num grupo: a gravação toca-se no topo do grupo, por isso a pergunta mostra só as opções.
+    if (inGroup && ex.type === 'listen') buildChoice(ex, lang, body, done);
+    else builders[ex.type](ex, lang, body, done);
+    if (!answered && !inGroup) {
       window.scrollTo(0, 0);
       prompt.focus({ preventScroll: true });
     }

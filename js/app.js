@@ -407,10 +407,12 @@
       fill.style.width = (index / total) * 100 + '%';
       bar.appendChild(fill);
       // O progresso também em texto, à vista.
-      const label = el('p', 'lesson-progress', `Exercício ${index + 1} de ${total}`);
+      const size = groupSize(lesson.exercises, index);
+      const label = el('p', 'lesson-progress', size > 1 ? `Exercícios ${index + 1} a ${index + size} de ${total}` : `Exercício ${index + 1} de ${total}`);
       label.setAttribute('aria-hidden', 'true');
       screen.append(back, bar, label, exerciseBox);
       const ex = lesson.exercises[index];
+      if (size > 1) return runGroup(exerciseBox, size);
       Exercises.render(ex, lang, exerciseBox, (ok, meta) => {
         if (ok) correct++;
         if (ok === null) skipped++;
@@ -419,6 +421,71 @@
         index++;
         step();
       });
+    }
+
+    // Várias perguntas sobre o mesmo texto ou gravação: o texto (ou o botão para ouvir) no topo, uma só vez,
+    // e todas as perguntas por baixo, para o aluno poder voltar ao texto. Um só "Continuar" no fim.
+    function runGroup(box, size) {
+      const items = lesson.exercises.slice(index, index + size);
+      const first = items[0];
+      const listening = !first.passage;
+      const lead = /e responde:|\. Pergunta:/.test(first.prompt) ? first.prompt.split(/ e responde:|\. Pergunta:/)[0] : listening ? 'Ouve' : 'Lê o texto';
+      const title = el('h1', 'prompt', `${lead} e responde às ${size} perguntas.`);
+      title.tabIndex = -1;
+      box.appendChild(title);
+      const top = el('div', 'group-source');
+      top.id = 'group-source';
+      if (listening) {
+        const play = el('button', 'btn play', '🔊 Ouvir');
+        play.onclick = () => Speech.speak(first.say, lang);
+        const slow = el('button', 'btn play', '🐢 Devagar');
+        slow.setAttribute('aria-label', 'Ouvir devagar');
+        slow.onclick = () => Speech.speak(first.say, lang, { rate: 0.6 });
+        const row = el('div', 'speak-listen');
+        row.append(play, slow);
+        top.appendChild(row);
+      } else {
+        const passage = el('blockquote', 'passage', first.passage);
+        passage.lang = lang;
+        top.appendChild(passage);
+      }
+      box.appendChild(top);
+      let left = size;
+      const cont = el('button', 'btn primary group-next', 'Continuar');
+      cont.hidden = true;
+      items.forEach((ex, k) => {
+        const item = el('section', 'exercise group-item');
+        item.setAttribute('aria-label', `Pergunta ${k + 1} de ${size}`);
+        box.appendChild(item);
+        Exercises.render(ex, lang, item, (ok, meta) => {
+          if (ok) correct++;
+          if (ok === null) skipped++;
+          if (meta.review) review.push(meta.review);
+          Progress.recordEvidence(lang, ex.competency, ok, { attempts: meta.attempts });
+          left--;
+          if (!left) {
+            box.classList.add('answered');
+            cont.hidden = false;
+            cont.focus({ preventScroll: true });
+            cont.scrollIntoView({ block: 'nearest' });
+          }
+        }, { inGroup: true, question: `${k + 1}. ${groupQuestion(ex.prompt)}` });
+        // Voltar ao texto sem perder o sítio: um toque leva ao topo do grupo.
+        if (k > 0) {
+          const up = el('button', 'btn-link', listening ? '↑ Ouvir outra vez' : '↑ Rever o texto');
+          up.onclick = () => {
+            if (listening) Speech.speak(first.say, lang);
+            else top.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+          };
+          item.querySelector('.group-q').after(up);
+        }
+      });
+      cont.onclick = () => {
+        index += size;
+        step();
+      };
+      box.appendChild(cont);
+      focusTitle(screen);
     }
 
     function finish() {

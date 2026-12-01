@@ -717,3 +717,12 @@ h2.unit {
 .mic-log { margin: var(--s2) 0; padding-left: 1.2em; color: var(--muted); }
 .mic-verdict { font-weight: 600; }
 .mic-verdict:empty { display: none; }
+
+/* Várias perguntas sobre o mesmo texto: o texto uma vez no topo, as perguntas por baixo, separadas */
+.group-source { margin-bottom: var(--s4); }
+.group-item { border-top: 1px solid var(--line); padding-top: var(--s4); margin-top: var(--s4); }
+.prompt.group-q { font-size: 1.15rem; margin: 0 0 var(--s2); }
+.btn-link { background: none; border: 0; padding: var(--s1) 0; margin: 0 0 var(--s2); color: var(--clay); font: inherit; font-size: 0.95rem; text-decoration: underline; cursor: pointer; }
+.btn-link:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.group-next { display: block; width: 100%; margin-top: var(--s5); }
+.group-next[hidden] { display: none; }
