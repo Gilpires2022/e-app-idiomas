@@ -58,10 +58,11 @@ Para cada passo, anotar: **passou / falhou / não consegui fazer**, e uma descri
 
 1. Abrir uma lição com exercício de fala (por exemplo, "Como te chamas?", último exercício).
 2. Confirmar que o aviso "Para reconhecer a fala, o navegador pode processar o áudio…" aparece **antes** de carregar em "Falar".
-3. Carregar em "Falar". Quando o browser pedir permissão para o microfone, conceder.
-4. Dizer a frase pedida. Confirmar que aparece "Ouvi: …" e as palavras marcadas a verde ou a vermelho.
-5. Confirmar que a app diz que não avalia a pronúncia.
-6. Confirmar que não aparece nenhuma nota de pronúncia.
+3. Carregar em "Falar". Quando o browser pedir permissão para o microfone, conceder. O botão fica vermelho com "A ouvir... fala agora".
+4. Dizer a frase pedida. Confirmar que o texto aparece enquanto se fala e que, ao parar, a app mostra logo "Ouvi: …" e as palavras a verde ou a vermelho (sem outro botão). Tocar numa palavra faz ouvi-la.
+5. Logo abaixo, em "Compara a tua pronúncia": no computador, "A minha voz" toca a gravação do que foi dito; no telemóvel, "Gravar-me para ouvir" grava (toque para parar, ou pára aos 8 s) e depois aparece "A minha voz".
+6. Repetir no telemóvel Android (Chrome e app instalada) e no iPhone (Safari).
+7. Confirmar que não aparece nenhuma nota automática de pronúncia.
 
 ## 8. Reconhecimento de fala sem permissão ou indisponível
 

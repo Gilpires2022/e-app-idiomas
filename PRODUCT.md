@@ -28,7 +28,7 @@ O sucesso mede-se por uma mistura de três objetivos, sem prioridade fixa entre 
 ## Operating Context
 - Telemóvel primeiro; também computador.
 - Voz: síntese (o avatar fala) e reconhecimento (o aluno fala) pelo browser; reconhecimento só em Chrome/Edge, com HTTPS ou localhost. Sem microfone, os exercícios de fala aceitam resposta escrita.
-- Pronúncia: o aluno grava-se e compara com o modelo.
+- Fala: Ouvir (normal ou devagar) → Falar → verificação automática das palavras → comparar a própria voz com o modelo, logo abaixo. No computador a voz é gravada enquanto se fala; no telemóvel a gravação é um passo à parte, porque gravar e reconhecer ao mesmo tempo disputam o microfone.
 - Vários perfis no mesmo aparelho, escolhidos no topo do ecrã inicial.
 
 ## Capabilities and Constraints

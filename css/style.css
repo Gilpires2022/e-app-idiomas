@@ -693,3 +693,18 @@ h2.unit {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
+
+/* Fala: Ouvir (normal/devagar) → Falar → resultado → comparar a pronúncia */
+.speak-listen { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.btn.speak-mic.listening { background: var(--red); border-color: var(--red); animation: mic-pulse 1.2s ease-in-out infinite; }
+@keyframes mic-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(180, 40, 30, 0.45); } 50% { box-shadow: 0 0 0 10px rgba(180, 40, 30, 0); } }
+@media (prefers-reduced-motion: reduce) { .btn.speak-mic.listening { animation: none; } }
+.listening-live { min-height: 1.4em; margin-top: var(--s2); color: var(--muted); font-style: italic; }
+.listening-live:empty { display: none; }
+.word-check button.chip { cursor: pointer; font: inherit; }
+.compare:empty { display: none; }
+.compare { border-top: 1px solid var(--line); padding-top: var(--s3); }
+.compare-title { font-weight: 600; margin: 0; }
+.compare p { margin: 0; }
+.compare-row { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.compare .btn.recording { border-color: var(--red); color: var(--red); }

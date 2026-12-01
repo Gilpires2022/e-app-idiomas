@@ -8,16 +8,38 @@ const Exercises = (() => {
     return hits / words.length;
   }
 
-  // Mensagens compreensíveis para falhas do microfone ou do reconhecimento.
+  // Mensagens compreensíveis para falhas do microfone ou do reconhecimento, com o passo a dar em cada aparelho.
   // Uma falha de voz não é tratada como erro linguístico.
   function voiceErrorText(code) {
     const c = String(code || '');
     const tail = ' Isto não conta como erro.';
-    if (c.includes('not-allowed')) return 'O microfone não tem permissão. Podes concedê-la nas definições do browser ou responder por escrito abaixo.' + tail;
-    if (c.includes('audio-capture')) return 'Não encontrei um microfone. Podes responder por escrito abaixo.' + tail;
-    if (c.includes('no-speech') || c.includes('não ouvi nada')) return 'Não ouvi nada. Tenta outra vez ou responde por escrito abaixo.' + tail;
-    if (c.includes('network')) return 'O reconhecimento não funcionou por falta de ligação do browser. Podes responder por escrito abaixo.' + tail;
-    return 'O reconhecimento de voz não funcionou neste browser. Podes responder por escrito abaixo.' + tail;
+    const write = ' Também podes responder por escrito abaixo.';
+    if (c.includes('not-allowed') || c.includes('service-not-allowed') || c.includes('NotAllowed')) {
+      if (Speech.isIOS)
+        return (
+          'O microfone ou o ditado estão bloqueados. No iPhone: Definições › Safari › Microfone › Permitir, e Definições › Geral › Teclado › Ativar ditado.' +
+          (Speech.isStandalone ? ' Se abriste a app pelo ícone do ecrã principal, experimenta abri-la no Safari.' : '') +
+          write + tail
+        );
+      if (Speech.isAndroid)
+        return 'O microfone está bloqueado para esta página. No Chrome, toca no ícone ao lado do endereço (ou ⋮ › Definições › Definições de sites › Microfone) e escolhe Permitir. Confirma também que o Chrome tem acesso ao microfone nas definições do telemóvel.' + write + tail;
+      return 'O microfone não tem permissão. Clica no cadeado ao lado do endereço, permite o microfone e tenta outra vez.' + write + tail;
+    }
+    if (c.includes('audio-capture') || c.includes('NotFound') || c.includes('NotReadable'))
+      return 'Não consegui usar o microfone. Pode estar a ser usado por outra app (por exemplo, uma chamada). Fecha-a e tenta outra vez.' + write + tail;
+    if (c.includes('no-speech') || c.includes('não ouvi nada'))
+      return 'Não ouvi nada. Carrega em Falar, espera pelo sinal "A ouvir" e fala perto do telemóvel.' + write + tail;
+    if (c.includes('network'))
+      return 'O reconhecimento de voz precisa de internet e a ligação falhou. Verifica a rede e tenta outra vez.' + write + tail;
+    if (c.includes('language-not-supported'))
+      return 'O reconhecimento de voz deste aparelho não tem este idioma.' + write + tail;
+    if (c.includes('insecure'))
+      return 'O microfone só funciona quando a página abre em https://. Abre a app pelo endereço oficial.' + write + tail;
+    if (c.includes('busy'))
+      return 'O microfone ainda estava ocupado. Espera um segundo e tenta outra vez.' + tail;
+    if (c.includes('unsupported'))
+      return 'Este browser não tem reconhecimento de voz. Usa o Chrome (Android ou computador) ou o Safari (iPhone).' + write + tail;
+    return 'O reconhecimento de voz não funcionou neste browser. Tenta outra vez ou usa o Chrome.' + write + tail;
   }
 
   // Mostra o exercício dentro de "container" e chama onAnswer(ok) quando o aluno clica em Continuar.
@@ -392,12 +414,14 @@ const Exercises = (() => {
     body.append(input, check, note, report);
   }
 
-  // Expressão oral em duas partes:
-  // 1) Conteúdo: a frase foi dita corretamente? Usa o reconhecimento do browser (ou escrita, sem microfone).
-  // 2) Pronúncia: o próprio aluno grava a voz e compara com o modelo. Não existe nota automática de pronúncia.
+  // Expressão oral, num só fluxo: Ouvir → Falar → verificação automática → comparar a pronúncia.
+  // 1) Conteúdo: logo que o aluno acaba de falar, a app mostra o que ouviu e as palavras certas/em falta.
+  //    Não há botão "Comparar" à parte: o retorno imediato ajuda mais a aprender e poupa um toque.
+  // 2) Pronúncia: por baixo do resultado, o aluno ouve a própria voz ao lado do modelo e avalia-se.
+  //    No computador a voz é gravada enquanto fala; no telemóvel (onde gravar e reconhecer ao mesmo tempo
+  //    falha) há um botão para se gravar a seguir. Não existe nota automática de pronúncia.
   function buildSpeak(ex, lang, body, done) {
-    // Comparar a pronúncia e a nota de privacidade ficam por baixo do resultado (e de "Continuar"):
-    // primeiro responder e ver o resultado, depois as ferramentas de prática.
+    // A nota de privacidade fica por baixo do resultado (e de "Continuar").
     const extras = el('div', 'speak-extras');
     body.parentNode.appendChild(extras);
 
@@ -406,31 +430,125 @@ const Exercises = (() => {
     target.lang = lang;
     body.appendChild(target);
 
-    const model = el('button', 'btn play', '🔊 Ouvir modelo');
+    // 1. Ouvir: velocidade normal ou devagar.
+    const listenRow = el('div', 'speak-listen');
+    const model = el('button', 'btn play', '🔊 Ouvir');
     model.dataset.keep = '';
+    model.setAttribute('aria-label', 'Ouvir a frase');
     model.onclick = () => Speech.speak(ex.say, lang);
-    body.appendChild(model);
+    const slow = el('button', 'btn play', '🐢 Devagar');
+    slow.dataset.keep = '';
+    slow.setAttribute('aria-label', 'Ouvir a frase devagar');
+    slow.onclick = () => Speech.speak(ex.say, lang, { rate: 0.6 });
+    listenRow.append(model, slow);
+    body.appendChild(listenRow);
 
+    const live = el('div', 'listening-live');
+    live.setAttribute('aria-live', 'polite');
     const out = el('div', 'transcript', '');
     let lastTyped = false;
     const wordsBox = el('div', 'word-check');
+    const compare = el('div', 'compare');
     let tries = 0;
     let over = false;
+    let lastBlob = null;
 
-    // Mostra cada palavra do modelo: verde se o browser a reconheceu, vermelha se não.
+    // Mostra cada palavra do modelo: verde se foi reconhecida, vermelha se não.
+    // Tocar numa palavra faz ouvir só essa palavra.
     function showWords(heard) {
       wordsBox.innerHTML = '';
       const h = ' ' + norm(heard) + ' ';
       ex.say.split(/\s+/).forEach((w) => {
         const ok = h.includes(' ' + norm(w) + ' ');
-        const chip = el('span', 'chip ' + (ok ? 'done' : 'wrong'), w);
+        const chip = el('button', 'chip ' + (ok ? 'done' : 'wrong'), w);
+        chip.type = 'button';
+        chip.dataset.keep = '';
         chip.lang = lang;
-        chip.appendChild(srText(ok ? '(reconhecida)' : '(não reconhecida)'));
+        chip.onclick = () => Speech.speak(w.replace(/[.,!?¿¡"]/g, ''), lang, { rate: 0.7 });
+        chip.appendChild(srText(ok ? '(reconhecida; toca para ouvir)' : '(não reconhecida; toca para ouvir)'));
         wordsBox.appendChild(chip);
       });
       wordsBox.appendChild(
-        el('p', 'muted small', lastTyped ? 'Mostra que palavras foram escritas.' : 'Mostra que palavras foram reconhecidas. Não avalia a pronúncia.')
+        el(
+          'p',
+          'muted small',
+          lastTyped
+            ? 'Mostra que palavras foram escritas.'
+            : 'Verde: a app reconheceu a palavra. Vermelho: não reconheceu. Toca numa palavra para a ouvir.'
+        )
       );
+    }
+
+    // Comparar a pronúncia: a voz do aluno ao lado do modelo, logo abaixo do resultado.
+    function showCompare() {
+      if (lastTyped) return;
+      compare.innerHTML = '';
+      compare.appendChild(el('p', 'compare-title', 'Compara a tua pronúncia'));
+      const row = el('div', 'compare-row');
+      const modelAgain = el('button', 'btn play', '🔊 Modelo');
+      modelAgain.dataset.keep = '';
+      modelAgain.onclick = () => Speech.speak(ex.say, lang);
+      if (lastBlob) {
+        const url = URL.createObjectURL(lastBlob);
+        const audio = el('audio');
+        audio.src = url;
+        audio.preload = 'auto';
+        const mine = el('button', 'btn play', '▶ A minha voz');
+        mine.dataset.keep = '';
+        mine.onclick = () => {
+          Speech.stop();
+          audio.currentTime = 0;
+          audio.play().catch(() => {});
+        };
+        row.append(mine, modelAgain);
+        compare.appendChild(row);
+      } else {
+        row.append(modelAgain);
+        compare.appendChild(row);
+      }
+      if (Speech.canRecord && !Speech.canRecordWhileListening) {
+        compare.appendChild(recordButton(lastBlob ? '⏺ Gravar outra vez' : '⏺ Gravar-me para ouvir'));
+      }
+      if (lastBlob) {
+        compare.appendChild(el('p', 'muted small', 'Ouve a tua voz e depois o modelo. Compara os sons, o ritmo e a entoação.'));
+        compare.appendChild(el('p', '', 'Como ficou, comparada com o modelo?'));
+        const fb = el('p', 'muted small', '');
+        const btns = el('div', 'compare-row');
+        Object.keys(REFLECTION).forEach((label) => {
+          const b = el('button', 'btn', label);
+          b.dataset.keep = '';
+          b.onclick = () => (fb.textContent = REFLECTION[label]);
+          btns.appendChild(b);
+        });
+        compare.append(btns, fb);
+      }
+    }
+
+    // Telemóvel: gravação separada, depois de falar (toca para começar, toca para parar; pára sozinha aos 8 s).
+    function recordButton(label) {
+      const recBtn = el('button', 'btn', label);
+      recBtn.dataset.keep = '';
+      let recorder = null;
+      let autoStop = null;
+      const finishRec = async () => {
+        clearTimeout(autoStop);
+        const r = recorder;
+        recorder = null;
+        lastBlob = await r.stop();
+        showCompare();
+      };
+      recBtn.onclick = async () => {
+        if (recorder) return finishRec();
+        try {
+          recorder = await Speech.startRecording();
+          recBtn.textContent = '⏹ Parar gravação';
+          recBtn.classList.add('recording');
+          autoStop = setTimeout(() => recorder && finishRec(), 8000);
+        } catch (err) {
+          recBtn.after(el('p', 'muted small', voiceErrorText(err.name || err.message)));
+        }
+      };
+      return recBtn;
     }
 
     function grade(text, typed = false) {
@@ -442,6 +560,7 @@ const Exercises = (() => {
       lastTyped = typed;
       out.textContent = `${typed ? 'Escreveste' : 'Ouvi'}: "${text}"`;
       showWords(text);
+      showCompare();
       if (ok) {
         over = true;
         return done(true);
@@ -450,10 +569,8 @@ const Exercises = (() => {
         over = true;
         return done(false, ex.say, score >= 0.5 ? 'Quase! Faltaram algumas palavras.' : null);
       }
-      out.textContent += ' — tenta outra vez.';
+      out.textContent += score >= 0.5 ? ' — quase! Ouve as palavras a vermelho e tenta outra vez.' : ' — ouve o modelo e tenta outra vez.';
     }
-
-    body.append(out, wordsBox);
 
     let typing = null;
     let typeBtn = null;
@@ -477,13 +594,15 @@ const Exercises = (() => {
       };
       typing = form;
       alt.before(form);
-      input.focus();
     }
 
     // Saídas sempre disponíveis: responder por escrito ou saltar. Saltar não conta como erro.
     const alt = el('div', 'speak-alt');
     typeBtn = el('button', 'btn quiet', 'Responder por escrito');
-    typeBtn.onclick = addTyping;
+    typeBtn.onclick = () => {
+      addTyping();
+      typing.querySelector('input').focus();
+    };
     const skipBtn = el('button', 'btn quiet', 'Saltar');
     skipBtn.onclick = () => {
       over = true;
@@ -492,25 +611,63 @@ const Exercises = (() => {
     alt.append(typeBtn, skipBtn);
 
     if (Speech.supportsVoice) {
+      // 2. Falar: um toque abre o microfone; termina sozinho na pausa, ou com novo toque.
       const mic = el('button', 'btn primary speak-mic', '🎤 Falar');
+      let listening = false;
       mic.onclick = async () => {
-        mic.disabled = true;
-        mic.textContent = '🎤 A ouvir...';
+        if (listening) {
+          Speech.stopListening();
+          return;
+        }
+        listening = true;
+        mic.classList.add('listening');
+        mic.textContent = '⏳ A abrir o microfone...';
+        live.textContent = '';
+        out.textContent = '';
+        // No computador, grava ao mesmo tempo para depois comparar. Começa em paralelo e nunca atrasa
+        // nem bloqueia o reconhecimento: se a gravação falhar, a verificação continua a funcionar.
+        let recording = Speech.canRecordWhileListening ? Speech.startRecording().catch(() => null) : null;
+        const stopRecording = async () => {
+          if (!recording) return null;
+          const pending = recording;
+          recording = null;
+          const rec = await Promise.race([pending, new Promise((r) => setTimeout(() => r(null), 800))]);
+          if (rec) return rec.stop();
+          pending.then((late) => late && late.stop()); // se abrir tarde, fecha-a logo
+          return null;
+        };
         try {
-          grade(await Speech.listen(lang));
+          const text = await Speech.listen(lang, {
+            onStart: () => {
+              mic.textContent = '🔴 A ouvir... fala agora (toca para terminar)';
+            },
+            onInterim: (t) => {
+              live.textContent = '… ' + t;
+            },
+          });
+          lastBlob = (await stopRecording()) || lastBlob;
+          live.textContent = '';
+          grade(text);
         } catch (err) {
-          out.textContent = voiceErrorText(err.message);
+          await stopRecording();
+          live.textContent = '';
+          let code = err.message;
+          // Se o browser recusou, confirmamos se foi a permissão do site, para dar o passo certo.
+          if (code === 'not-allowed' && (await Speech.micPermission()) === 'granted') code = 'service-not-allowed';
+          out.textContent = voiceErrorText(code);
           addTyping();
         } finally {
-          mic.textContent = '🎤 Falar';
-          if (!over) mic.disabled = false;
+          listening = false;
+          mic.classList.remove('listening');
+          mic.textContent = tries ? '🎤 Falar outra vez' : '🎤 Falar';
+          if (over) mic.disabled = true;
         }
       };
-      model.after(mic);
-      body.appendChild(alt);
+      listenRow.after(mic);
+      body.append(live, out, wordsBox, compare, alt);
     } else {
-      body.appendChild(alt);
-      out.textContent = 'Este browser não tem reconhecimento de voz. Podes responder por escrito abaixo.';
+      body.append(out, wordsBox, compare, alt);
+      out.textContent = voiceErrorText('unsupported');
       addTyping();
     }
 
@@ -518,62 +675,8 @@ const Exercises = (() => {
     const privacy = el('details', 'privacy');
     privacy.append(
       el('summary', '', 'O áudio pode sair do aparelho. Saber mais'),
-      el('p', '', 'Para reconhecer a fala, o navegador pode processar o áudio no dispositivo ou enviá-lo ao seu próprio serviço de reconhecimento. A aplicação não controla este processamento. Se preferires não usar o microfone, podes responder por escrito.')
+      el('p', '', 'Para reconhecer a fala, o navegador pode processar o áudio no dispositivo ou enviá-lo ao seu próprio serviço de reconhecimento. A tua gravação fica só neste aparelho e desaparece ao sair do exercício. A aplicação não controla este processamento. Se preferires não usar o microfone, podes responder por escrito.')
     );
-
-    // Pronúncia: gravação do próprio aluno, para ouvir e comparar com o modelo.
-    if (Speech.canRecord) {
-      const practice = el('details', 'practice');
-      practice.appendChild(el('summary', '', 'Comparar a pronúncia'));
-      practice.appendChild(el('p', 'muted small', 'Grava a tua voz e ouve-a ao lado do modelo. Não conta para a resposta.'));
-      const recBtn = el('button', 'btn', '⏺ Gravar a minha voz');
-      recBtn.dataset.keep = '';
-      const compare = el('div', 'compare');
-      let recorder = null;
-
-      recBtn.onclick = async () => {
-        if (!recorder) {
-          try {
-            recorder = await Speech.startRecording();
-            recBtn.textContent = '⏹ Parar gravação';
-          } catch (err) {
-            compare.textContent = 'Não consegui aceder ao microfone: ' + err.message;
-          }
-          return;
-        }
-        const blob = await recorder.stop();
-        recorder = null;
-        recBtn.textContent = '⏺ Gravar outra vez';
-        compare.innerHTML = '';
-
-        const audio = el('audio');
-        audio.controls = true;
-        audio.src = URL.createObjectURL(blob);
-        compare.append(
-          el('p', 'muted small', 'Ouve a tua gravação e depois o modelo. Compara o ritmo, os sons e a entoação.'),
-          audio
-        );
-        const modelAgain = el('button', 'btn play', '🔊 Ouvir o modelo outra vez');
-        modelAgain.dataset.keep = '';
-        modelAgain.onclick = () => Speech.speak(ex.say, lang);
-        compare.appendChild(modelAgain);
-        compare.appendChild(el('p', '', 'Como achas que ficou a pronúncia, comparada com o modelo?'));
-        Object.keys(REFLECTION).forEach((label) => {
-          const b = el('button', 'btn', label);
-          b.dataset.keep = '';
-          b.onclick = () => compare.appendChild(el('p', 'muted small', REFLECTION[label]));
-          compare.appendChild(b);
-        });
-      };
-
-      practice.append(recBtn, compare);
-      extras.appendChild(practice);
-    } else {
-      extras.appendChild(
-        el('p', 'muted small', 'Este browser não permite gravar a voz, por isso a pronúncia não pode ser comparada.')
-      );
-    }
-
     if (Speech.supportsVoice || Speech.canRecord) extras.appendChild(privacy);
   }
 
