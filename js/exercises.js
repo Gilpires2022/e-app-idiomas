@@ -50,6 +50,12 @@ const Exercises = (() => {
     const prompt = el('h1', 'prompt', ex.prompt);
     prompt.tabIndex = -1;
     container.appendChild(prompt);
+    // Exercícios de leitura: o texto fica sempre à vista, em todas as perguntas que dependem dele.
+    if (ex.passage) {
+      const passage = el('blockquote', 'passage', ex.passage);
+      passage.lang = lang;
+      container.appendChild(passage);
+    }
     const body = el('div', 'body');
     const feedback = el('div', 'feedback');
     // O retorno é anunciado pelos leitores de ecrã quando aparece.
@@ -307,7 +313,6 @@ const Exercises = (() => {
     const note = el('p', 'muted small', 'Aceitam-se diferenças de maiúsculas e de pontuação. Não avalia o estilo do texto.');
     const report = el('div', 'write-report');
     report.setAttribute('role', 'status');
-    const keywords = norm(ex.answer).split(' ');
     const accepted = (ex.accept || []).map(norm);
 
     // Uma frase com uma palavra noutra língua, para o leitor de ecrã: partes em português e partes em "lang".
@@ -370,13 +375,19 @@ const Exercises = (() => {
       const diag = diagnoseWriting(input.value, [ex.answer, ...(ex.accept || [])], lang);
       if (diag) return showDiagnosis(diag);
       report.classList.remove('diagnosed');
-      const heard = ' ' + said + ' ';
-      const found = keywords.filter((w) => heard.includes(' ' + w + ' '));
-      const missing = keywords.filter((w) => !found.includes(w));
+      // Compara com a resposta prevista mais parecida (não só com o exemplo), palavra a palavra.
+      const saidWords = new Set(said.split(' '));
+      const keywords = [ex.answer, ...(ex.accept || [])]
+        .map((c) => norm(c).split(' ').filter(Boolean))
+        .sort((a, b) => b.filter((w) => saidWords.has(w)).length / b.length - a.filter((w) => saidWords.has(w)).length / a.length)[0];
+      const found = keywords.filter((w) => saidWords.has(w));
+      const missing = keywords.filter((w) => !saidWords.has(w));
       report.innerHTML = '';
-      report.appendChild(el('p', '', 'Não consegui verificar esta formulação com os critérios desta atividade. Isto não quer dizer que esteja errada.'));
-      report.appendChild(el('p', 'small', 'Palavras encontradas: ' + (found.join(', ') || 'nenhuma')));
-      report.appendChild(el('p', 'small', 'Podem faltar: ' + (missing.join(', ') || 'nenhuma')));
+      report.appendChild(el('p', '', found.length
+        ? 'Boa tentativa! Não consegui confirmar esta forma de responder. Pode estar certa, mas compara com o exemplo.'
+        : 'Não consegui confirmar esta resposta. Isto não quer dizer que esteja errada: compara com o exemplo.'));
+      if (found.length) report.appendChild(el('p', 'small', 'Palavras certas: ' + found.join(', ')));
+      if (missing.length) report.appendChild(el('p', 'small', 'Talvez faltem: ' + missing.join(', ')));
       const example = el('p', 'small');
       example.appendChild(withLang('Exemplo: ', ex.answer, lang));
       report.appendChild(example);

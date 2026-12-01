@@ -247,5 +247,51 @@ function loadProgress(store) {
   ok(f && f.spans.length === 1 && f.spans[0].want[0] === 'años' && f.spans[0].hint === null, 'outras línguas: mostra a diferença sem inventar uma explicação');
 }
 
+// ---- 8. Escrita: maiúsculas, hífenes e caracteres dos teclados de telemóvel não contam como erro ----
+{
+  const ctx = makeEnv({});
+  vm.createContext(ctx);
+  vm.runInContext(read('util.js') + '\n' + read('lessons.js') + '\n' + read('banco.js') + '\nthis.C = COURSES; this.norm = norm; this.D = diagnoseWriting;', ctx);
+  const { norm, D } = ctx;
+  const accepted = (ex, text) => (ex.accept || []).map(norm).includes(norm(text));
+  // O caso reportado: "She is Twenty-five years old" na leitura da Sarah.
+  const sarah = ctx.C.en.units.flatMap((u) => u.lessons).flatMap((l) => l.exercises).find((e) => /How old is Sarah/.test(e.prompt));
+  ['She is Twenty-five years old', 'She is Twenty‑five years old', 'She is twenty–five years old', 'she is twenty five years old',
+   'She is twenty-five years old', 'She​ is twenty-five years old.', 'SHE IS TWENTY-FIVE YEARS OLD!', '  She is  twenty-five years old  ']
+    .forEach((t) => ok(accepted(sarah, t), 'Sarah: aceita ' + JSON.stringify(t)));
+  ok(!accepted(sarah, 'She is twenty years old'), 'Sarah: idade errada não é aceite');
+  // Em todas as línguas: cada resposta prevista continua aceite com Maiúsculas, hífenes tipográficos,
+  // apóstrofos curvos, espaços especiais e pontuação final.
+  const variants = (a) => [
+    a.toUpperCase(),
+    a.replace(/(^|\s)(\p{L})/gu, (m, sp, ch) => sp + ch.toUpperCase()),
+    a.replace(/-/g, '‑'),
+    a.replace(/-/g, ' '),
+    a.replace(/'/g, '’'),
+    a.replace(/ /g, ' '),
+    a + ' !',
+  ];
+  let count = 0;
+  let wrong = [];
+  Object.values(ctx.C).forEach((course) => course.units.forEach((u) => u.lessons.forEach((l) => l.exercises.forEach((ex) => {
+    if (ex.type !== 'write') return;
+    (ex.accept || []).forEach((a) => variants(a).forEach((v) => { count++; if (!accepted(ex, v)) wrong.push(l.id + ': ' + v); }));
+  }))));
+  ok(count > 0 && !wrong.length, `escrita: ${count} variantes de maiúsculas/hífenes/pontuação aceites` + (wrong.length ? ' — falham: ' + wrong.slice(0, 5).join(' | ') : ''));
+  // Erros de estrutura continuam a ser apontados mesmo com maiúsculas e hífenes.
+  const a = D('I Had Win the game', ['I won the game.'], 'en');
+  ok(a && /passado simples/.test(a.spans[0].hint || ''), '"I Had Win": continua a explicar o passado simples');
+  const b = D('Elle a vingt quatre an', ['Elle a vingt-quatre ans.'], 'fr');
+  ok(b && b.spans.length === 1 && b.spans[0].want.join(' ') === 'ans', 'francês: "vingt quatre an" aponta só "ans"');
+  const c = D('Tiene Veintiocho año', ['Tiene veintiocho años.'], 'es');
+  ok(c && c.spans.length === 1 && c.spans[0].want.join(' ') === 'años', 'espanhol: maiúscula não conta, aponta só "años"');
+  // Leitura: as perguntas que dependem de um texto mostram-no (campo passage).
+  const semTexto = [];
+  Object.values(ctx.C).forEach((course) => course.units.forEach((u) => u.lessons.forEach((l) => l.exercises.forEach((ex) => {
+    if (/Lê o texto/.test(ex.prompt || '') && !ex.passage) semTexto.push(l.id + ': ' + ex.prompt);
+  }))));
+  ok(!semTexto.length, 'leitura: todas as perguntas sobre um texto mostram o texto' + (semTexto.length ? ' — falta em: ' + semTexto.join(' | ') : ''));
+}
+
 console.log(failures ? `\n${failures} falha(s)` : '\nTodos os testes passaram');
 process.exit(failures ? 1 : 0);

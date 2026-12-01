@@ -32,10 +32,19 @@ function withLang(prefix, text, lang) {
 }
 
 // Normaliza texto para comparar respostas: minúsculas, sem pontuação e espaços simples.
+// Os teclados dos telemóveis às vezes metem caracteres invisíveis, espaços especiais, hífenes
+// tipográficos (‐ ‑ – —) ou aspas curvas. Tudo isso é tratado como o caractere simples equivalente.
+// O hífen conta como espaço, para "twenty-five" e "twenty five" serem a mesma resposta.
+const INVISIBLE = /[\u00AD\u180E\u200B-\u200F\u202A-\u202E\u2060-\u2064\uFEFF]/g;
+const DASHES = /[\p{Pd}\u2212]/gu;
+const NOT_WORD = /[^\p{L}\p{N}\p{M}\s]/gu;
 const norm = (s) =>
   String(s)
+    .normalize('NFKC')
+    .replace(INVISIBLE, '')
     .toLowerCase()
-    .replace(/[.,!?¿¡'"’]/g, '')
+    .replace(DASHES, ' ')
+    .replace(NOT_WORD, '')
     .replace(/\s+/g, ' ')
     .trim();
 
@@ -104,7 +113,7 @@ function enHint(got, want, prev) {
     return `Com «he», «she» ou «it», o verbo no presente leva -s: «${w}».`;
   }
   // "I have 20 years" -> "I am 20 years old": a idade diz-se com be
-  if (got.includes('have') && want.some((x) => EN_BE.includes(x))) {
+  if (got.some((x) => EN_AUX_PERFECT.includes(x)) && want.some((x) => EN_BE.includes(x))) {
     return 'Em inglês, a idade diz-se com o verbo «be» (am, is, are), e não com «have» como em português.';
   }
   // be em falta
@@ -163,7 +172,12 @@ function wordDiff(a, b) {
 
 // Palavras de uma frase como foram escritas (com maiúsculas), alinhadas com as palavras normalizadas.
 function displayWords(text) {
-  const words = String(text).split(/\s+/).map((w) => w.replace(/[.,!?¿¡"]/g, '')).filter((w) => norm(w));
+  const words = String(text)
+    .normalize('NFKC')
+    .replace(INVISIBLE, '')
+    .split(/[\s\p{Pd}\u2212]+/u)
+    .map((w) => w.replace(NOT_WORD, ''))
+    .filter((w) => norm(w));
   return words.length === norm(text).split(' ').length ? words : norm(text).split(' ');
 }
 
