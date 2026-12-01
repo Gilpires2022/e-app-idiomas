@@ -293,5 +293,49 @@ function loadProgress(store) {
   ok(!semTexto.length, 'leitura: todas as perguntas sobre um texto mostram o texto' + (semTexto.length ? ' — falta em: ' + semTexto.join(' | ') : ''));
 }
 
+// ---- 9. Escrita: formas curtas, acentos, perguntas abertas e contexto das perguntas ----
+{
+  const ctx = makeEnv({});
+  vm.createContext(ctx);
+  vm.runInContext(read('util.js') + '\n' + read('lessons.js') + '\n' + read('banco.js') + '\nthis.C = COURSES; this.check = checkWritten;', ctx);
+  const all = Object.entries(ctx.C).flatMap(([lang, c]) => c.units.flatMap((u) => u.lessons.flatMap((l) => l.exercises.map((ex) => ({ lang, l, ex })))));
+  const find = (re) => all.find(({ ex }) => re.test(ex.prompt || ''));
+  const yes = (re, text, want = 'ok') => {
+    const f = find(re);
+    ok(f && ctx.check(text, f.ex, f.lang) === want, `${want === 'ok' ? 'aceita' : want === 'accents' ? 'aceita (avisa dos acentos)' : 'não aceita'}: ${JSON.stringify(text)}`);
+  };
+  yes(/Tenho vinte anos/, "I'm twenty years old");
+  yes(/How old is Sarah/, "She's 25");
+  yes(/She don't likes apples/, 'She does not like apples');
+  yes(/She don't likes apples/, "She doesn't like apples");
+  yes(/Ainda não acabei/, "I haven't finished the report yet");
+  yes(/Quelle est sa nationalité/, 'Elle est francaise', 'accents');
+  yes(/Où travaille-t-elle/, "Elle travaille à l'hôpital");
+  yes(/Je suis vingt ans/, "J'ai vingt ans");
+  yes(/Je suis vingt ans/, 'J ai vingt ans');
+  yes(/Cuál es su profesión/, 'Él es arquitecto');
+  yes(/espanhol: "Onde fica a farmácia/, 'Donde esta la farmacia');
+  yes(/o que fizeste ontem/, 'Yesterday I played football with my friends.');
+  yes(/o que fizeste ontem/, 'I visited my grandmother yesterday');
+  yes(/o que fizeste ontem/, 'I go to school tomorrow', null);
+  yes(/tens um irmão/, 'I have an older brother.');
+  yes(/tens um irmão/, "I've got a brother");
+  yes(/farias se tivesses mais tempo/, "If I had more time, I'd learn to play the guitar.");
+  yes(/farias se tivesses mais tempo/, 'I would read more books if I had more time');
+  yes(/farias se tivesses mais tempo/, 'If I would have more time I travel', null);
+  yes(/alguém já tinha saído/, 'When I arrived, my brother had already left.');
+  yes(/No sooner/, 'No sooner had I arrived home than it began to rain.');
+  yes(/teria passado no exame/, "If I'd studied harder, I would've passed the exam");
+  yes(/farias se tivesses mais tempo/, "If I had more time I'd travel more");
+  // Nenhuma pergunta depende de contexto que não aparece: escuta com pergunta escrita, escrita com a língua.
+  const vagas = all.filter(({ ex }) => /^Ouve e responde\.?$/.test(ex.prompt || '')).map(({ l }) => l.id);
+  ok(!vagas.length, 'escuta: todas as perguntas dizem o que se pergunta' + (vagas.length ? ' — falta em: ' + vagas.join(', ') : ''));
+  const semLingua = all.filter(({ ex }) => ex.type === 'write' && /^Escreve(:| uma frase)/.test(ex.prompt || '')).map(({ l }) => l.id);
+  ok(!semLingua.length, 'escrita: o enunciado diz em que língua escrever' + (semLingua.length ? ' — falta em: ' + semLingua.join(', ') : ''));
+  // Ordenar: aceita as outras ordens certas previstas.
+  const ord = all.find(({ ex }) => ex.type === 'order' && /always \/ coffee/.test(ex.prompt));
+  ok(ord && (ord.ex.accept || []).includes('In the morning I always drink coffee'), 'ordenar: "In the morning I always drink coffee" também é certo');
+}
+
 console.log(failures ? `\n${failures} falha(s)` : '\nTodos os testes passaram');
 process.exit(failures ? 1 : 0);

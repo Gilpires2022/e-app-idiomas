@@ -213,7 +213,8 @@ const Exercises = (() => {
 
     check.onclick = () => {
       const built = chosen.map((i) => ex.words[i]).join(' ');
-      if (norm(built) === norm(ex.answer)) return done(true, ex.answer);
+      // Algumas frases aceitam mais de uma ordem certa (ex.: "In the morning I always…").
+      if ([ex.answer, ...(ex.accept || [])].some((a) => norm(a) === norm(built))) return done(true, ex.answer);
       const got = norm(built).split(' ');
       const want = norm(ex.answer).split(' ');
       const misplaced = want.filter((w, k) => got[k] !== w).length;
@@ -313,7 +314,6 @@ const Exercises = (() => {
     const note = el('p', 'muted small', 'Aceitam-se diferenças de maiúsculas e de pontuação. Não avalia o estilo do texto.');
     const report = el('div', 'write-report');
     report.setAttribute('role', 'status');
-    const accepted = (ex.accept || []).map(norm);
 
     // Uma frase com uma palavra noutra língua, para o leitor de ecrã: partes em português e partes em "lang".
     const mixed = (cls, parts) => {
@@ -408,9 +408,13 @@ const Exercises = (() => {
       const said = norm(input.value);
       if (!said) return;
       done.attempt();
-      if (accepted.includes(said)) {
+      const result = checkWritten(input.value, ex, lang);
+      if (result) {
         input.disabled = true;
-        done(true, ex.answer);
+        // Certo, mas sem acentos: conta como certo e mostra com carinho a forma com acentos.
+        if (result === 'accents') {
+          done(true, ex.answer, 'Correto! 🎉 Repara só nos acentos: ' + ex.answer);
+        } else done(true, ex.answer);
         return;
       }
       showMiss(said);

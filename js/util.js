@@ -48,6 +48,45 @@ const norm = (s) =>
     .replace(/\s+/g, ' ')
     .trim();
 
+// Chave para comparar respostas escritas: além de norm(), aceita as formas curtas do inglês
+// ("I'm" = "I am", "don't" = "do not") e a elisão do francês ("j'ai" = "j ai").
+const EN_CONTRACTIONS = {
+  im: 'i am', ive: 'i have', id: 'i would', youre: 'you are', youve: 'you have', youll: 'you will', hes: 'he is',
+  shes: 'she is', theyre: 'they are', theyve: 'they have', theyll: 'they will', weve: 'we have', itll: 'it will',
+  dont: 'do not', doesnt: 'does not', didnt: 'did not', isnt: 'is not', arent: 'are not', wasnt: 'was not',
+  werent: 'were not', havent: 'have not', hasnt: 'has not', hadnt: 'had not', cant: 'can not', cannot: 'can not',
+  wont: 'will not', wouldnt: 'would not', couldnt: 'could not', shouldnt: 'should not', mustnt: 'must not',
+  wouldve: 'would have', couldve: 'could have', shouldve: 'should have', mightve: 'might have', mustve: 'must have',
+  wheres: 'where is', whats: 'what is', whos: 'who is', hows: 'how is', thats: 'that is', theres: 'there is',
+};
+function answerKey(s, lang) {
+  let t = norm(s);
+  if (lang === 'en') {
+    // "I'd" é "I had" antes de um particípio ("I'd studied") e "I would" no resto ("I'd travel").
+    const w = t.split(' ');
+    t = w
+      .map((x, k) => (x === 'id' && w[k + 1] && (/ed$/.test(w[k + 1]) || Object.values(EN_IRREGULAR).some((f) => f[1] === w[k + 1])) ? 'i had' : EN_CONTRACTIONS[x] || x))
+      .join(' ');
+  }
+  if (lang === 'fr') t = t.replace(/(^| )(j|l|d|m|t|s|n|c|qu) (?=\p{L})/gu, '$1$2');
+  return t;
+}
+// A mesma chave sem acentos, para reconhecer uma resposta certa escrita sem acentos.
+const withoutAccents = (s) => s.normalize('NFD').replace(/\p{M}/gu, '').normalize('NFC');
+
+// Resultado de uma resposta escrita: 'ok' (igual a uma prevista), 'accents' (só faltam ou sobram acentos),
+// ou null. "patterns" são expressões regulares sobre a chave, para perguntas abertas com muitas respostas certas.
+function checkWritten(text, ex, lang) {
+  const key = answerKey(text, lang);
+  if (!key) return null;
+  const keys = [ex.answer, ...(ex.accept || [])].map((a) => answerKey(a, lang));
+  const patterns = (ex.patterns || []).map((p) => (p instanceof RegExp ? p : new RegExp(p, 'u')));
+  if (keys.includes(key) || patterns.some((p) => p.test(key))) return 'ok';
+  const bare = withoutAccents(key);
+  if (keys.some((k) => withoutAccents(k) === bare) || patterns.some((p) => p.test(bare))) return 'accents';
+  return null;
+}
+
 // ---- Diagnóstico de escrita (sem rede) ----
 // Compara a frase do aluno com a resposta prevista mais próxima, palavra a palavra, e descreve as
 // diferenças com uma explicação quando reconhece um erro de estrutura frequente (por exemplo "had win" em vez
@@ -171,24 +210,25 @@ function wordDiff(a, b) {
 }
 
 // Palavras de uma frase como foram escritas (com maiúsculas), alinhadas com as palavras normalizadas.
-function displayWords(text) {
+function displayWords(text, lang) {
   const words = String(text)
     .normalize('NFKC')
     .replace(INVISIBLE, '')
     .split(/[\s\p{Pd}\u2212]+/u)
     .map((w) => w.replace(NOT_WORD, ''))
     .filter((w) => norm(w));
-  return words.length === norm(text).split(' ').length ? words : norm(text).split(' ');
+  const keyWords = answerKey(text, lang).split(' ');
+  return words.length === keyWords.length ? words : keyWords;
 }
 
 // Diagnóstico: { target, spans:[{ got, want, after, hint }] } quando a frase está perto de uma resposta
 // prevista e há no máximo 3 troços diferentes; null quando não dá para dizer com segurança o que mudar.
 function diagnoseWriting(text, candidates, lang) {
-  const said = norm(text).split(' ').filter(Boolean);
+  const said = answerKey(text, lang).split(' ').filter(Boolean);
   if (!said.length) return null;
   let best = null;
   candidates.forEach((c) => {
-    const want = norm(c).split(' ').filter(Boolean);
+    const want = answerKey(c, lang).split(' ').filter(Boolean);
     if (want.length < 2) return;
     const diff = wordDiff(said, want);
     if (!best || diff.distance < best.diff.distance) best = { c, want, diff };
@@ -197,8 +237,8 @@ function diagnoseWriting(text, candidates, lang) {
   const { diff, want, c } = best;
   const limit = Math.max(2, Math.ceil(want.length * 0.5));
   if (diff.distance > limit || diff.spans.length > 3 || diff.equal < Math.ceil(want.length / 2)) return null;
-  const shown = displayWords(c);
-  const shownSaid = displayWords(text);
+  const shown = displayWords(c, lang);
+  const shownSaid = displayWords(text, lang);
   return {
     target: c,
     spans: diff.spans.map((s) => ({
