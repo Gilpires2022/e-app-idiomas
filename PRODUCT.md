@@ -35,7 +35,7 @@ O sucesso mede-se por uma mistura de três objetivos, sem prioridade fixa entre 
 - Aplicação web estática (HTML, CSS e JavaScript simples), sem compilação nem bibliotecas de componentes.
 - Tipos de exercício: escolha, ouvir, ordenar, ligar pares, escrever, falar. Cada exercício tem área (`competency`) e dificuldade (`difficulty`).
 - Áreas: compreensão oral, compreensão escrita, vocabulário, gramática, expressão escrita, expressão oral.
-- Conteúdo atual: só A1. Inglês com 3 lições; espanhol e francês com 1 lição cada. Todos os cursos estão "por validar" (`review` em `js/lessons.js`); só uma revisão humana feita pode mudar esse estado.
+- Conteúdo atual: inglês de A1 a C1; espanhol e francês com lições A1 e A2 (café, compras, gostos, caminhos, restaurante). Todos os cursos estão "por validar" (`review` em `js/lessons.js`); só uma revisão humana feita pode mudar esse estado.
 - Progresso em `localStorage`: sem sincronização entre aparelhos; limpar os dados do browser apaga-o.
 - Chaves de serviços (voz, IA) nunca no repositório nem no código do browser; qualquer serviço externo passa por um servidor intermédio (ver `docs/arquitetura-futura-ia.md`, não implementado).
 - Interface em pt-PT e pt-BR, com a variante escolhida por perfil. Os textos existem nas duas variantes. Ainda não implementado: o código atual só tem pt-PT.

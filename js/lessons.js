@@ -15,6 +15,9 @@
 // Estado do conteúdo:
 //   Inglês: revisto pelo assistente. Antes de usar com a família, convém uma leitura de um falante nativo.
 //   Francês e espanhol: primeiras lições escritas pelo assistente e ainda por validar por um falante nativo.
+//   Unidades "No café, nas compras e na rua" (A1) e "Restaurante e caminhos" (A2), nos três idiomas:
+//   exercícios originais inspirados nos temas do curso de principiantes da EU Academy (Online Language Support).
+//   As lições desse curso exigem conta e não têm licença de reutilização confirmada, por isso nada foi copiado.
 
 // Idiomas da app. "available: false" = ainda sem exercícios (aparece, mas não se pode escolher).
 const LANGUAGES = [
@@ -243,6 +246,109 @@ const COURSES = {
           { id: 'en-u7-l5', title: 'Gramática C1', bank: ['en-c1-gramatica-nivelamento-021', 'en-c1-gramatica-nivelamento-022', 'en-c1-gramatica-nivelamento-023', 'en-c1-gramatica-nivelamento-024', 'en-c1-gramatica-nivelamento-025'] },
         ],
       },
+      // Unidades 8 e 9: exercícios originais, inspirados nos temas do curso de principiantes
+      // "Online Language Support" da EU Academy (café, compras, gostos, caminhos). Nenhum texto foi copiado.
+      // Escritos pelo assistente em 2026-12-01: ainda por rever pelo responsável do projeto.
+      {
+        id: 'en-u8',
+        title: 'Unidade 8 · No café, nas compras e na rua (contexto: dia a dia e viagens)',
+        level: 'A1',
+        lessons: [
+          {
+            id: 'en-u8-l1',
+            title: 'No café',
+            exercises: [
+              { type: 'choice', competency: 'vocabulary', difficulty: 1, prompt: 'Como se diz "água" em inglês?', options: ['Water', 'Milk', 'Bread', 'Juice'], answer: 'Water' },
+              { type: 'match', competency: 'vocabulary', difficulty: 1, prompt: 'Liga cada palavra à sua tradução.', pairs: [['Coffee', 'Café'], ['Tea', 'Chá'], ['Orange juice', 'Sumo de laranja'], ['Cake', 'Bolo']] },
+              { type: 'listen', competency: 'listening', difficulty: 1, prompt: 'Ouve e escolhe a frase que ouviste.', say: 'A coffee, please.', options: ['A coffee, please.', 'A tea, please.', 'A cake, please.'], answer: 'A coffee, please.' },
+              { type: 'order', competency: 'grammar', difficulty: 2, prompt: 'Ordena as palavras para dizer "Queria um chá, por favor".', words: ['please', 'tea', 'a', 'like', 'would', 'I'], answer: 'I would like a tea please' },
+              { type: 'choice', competency: 'reading', difficulty: 2, prompt: 'O empregado pergunta "Anything else?". O que quer dizer?', options: ['Mais alguma coisa?', 'Quanto custa?', 'Pode sentar-se.'], answer: 'Mais alguma coisa?' },
+              { type: 'choice', competency: 'grammar', difficulty: 2, prompt: 'Can I ___ the bill, please?', options: ['have', 'has', 'having'], answer: 'have' },
+              { type: 'write', competency: 'writing', difficulty: 2, prompt: 'Escreve em inglês: "Uma garrafa de água, por favor."', answer: 'A bottle of water, please.', accept: ['A bottle of water, please.', 'one bottle of water please', 'a bottle of water'] },
+              { type: 'speak', competency: 'speaking', difficulty: 3, prompt: 'Diz em voz alta a frase abaixo.', say: 'Can I have the bill, please?' },
+            ],
+          },
+          {
+            id: 'en-u8-l2',
+            title: 'Às compras',
+            exercises: [
+              { type: 'match', competency: 'vocabulary', difficulty: 1, prompt: 'Liga cada palavra à sua tradução.', pairs: [['Apples', 'Maçãs'], ['Bread', 'Pão'], ['Cheese', 'Queijo'], ['Eggs', 'Ovos']] },
+              { type: 'choice', competency: 'vocabulary', difficulty: 1, prompt: 'Como se diz "Quanto custa?" em inglês?', options: ['How much is it?', 'How old is it?', 'Where is it?'], answer: 'How much is it?' },
+              { type: 'listen', competency: 'listening', difficulty: 2, prompt: 'Ouve o preço e escolhe o valor certo.', say: 'That is three euros fifty.', options: ['€3.50', '€13.50', '€3.15'], answer: '€3.50' },
+              { type: 'choice', competency: 'grammar', difficulty: 2, prompt: 'How ___ apples do you want?', options: ['many', 'much', 'more'], answer: 'many' },
+              { type: 'choice', competency: 'grammar', difficulty: 2, prompt: 'How ___ is the cheese?', options: ['much', 'many', 'more'], answer: 'much' },
+              { type: 'choice', competency: 'reading', difficulty: 2, prompt: 'Lê a lista: "Shopping list: milk, bread, two kilos of potatoes, six eggs." Quantos ovos são precisos?', options: ['Dois', 'Seis', 'Dez'], answer: 'Seis' },
+              { type: 'order', competency: 'grammar', difficulty: 2, prompt: 'Ordena as palavras para dizer "Queria um quilo de tomates".', words: ['tomatoes', 'of', 'kilo', 'a', 'like', 'would', 'I'], answer: 'I would like a kilo of tomatoes' },
+              { type: 'write', competency: 'writing', difficulty: 2, prompt: 'Escreve em inglês: "Quanto custa o pão?"', answer: 'How much is the bread?', accept: ['How much is the bread?', 'how much does the bread cost'] },
+              { type: 'speak', competency: 'speaking', difficulty: 3, prompt: 'Diz em voz alta a frase abaixo.', say: 'How much is it?' },
+            ],
+          },
+          {
+            id: 'en-u8-l3',
+            title: 'Gosto e não gosto',
+            exercises: [
+              { type: 'choice', competency: 'vocabulary', difficulty: 1, prompt: 'Como se diz "Eu gosto de chocolate" em inglês?', options: ['I like chocolate', 'I am chocolate', 'I have chocolate'], answer: 'I like chocolate' },
+              { type: 'match', competency: 'vocabulary', difficulty: 1, prompt: 'Liga cada expressão à sua tradução.', pairs: [['I like', 'Eu gosto'], ['I love', 'Eu adoro'], ["I don't like", 'Eu não gosto'], ['I hate', 'Eu detesto']] },
+              { type: 'choice', competency: 'grammar', difficulty: 2, prompt: 'She ___ football.', options: ['likes', 'like', 'liking'], answer: 'likes' },
+              { type: 'choice', competency: 'grammar', difficulty: 3, prompt: "I don't like ___ in the rain.", options: ['walking', 'walks', 'walked'], answer: 'walking' },
+              { type: 'listen', competency: 'listening', difficulty: 2, prompt: 'Ouve. De que é que esta pessoa não gosta?', say: "I love music, but I don't like dancing.", options: ['Dançar', 'Ouvir música', 'Cantar'], answer: 'Dançar' },
+              { type: 'order', competency: 'grammar', difficulty: 2, prompt: 'Ordena as palavras para dizer "Ele não gosta de peixe".', words: ['fish', 'like', "doesn't", 'He'], answer: "He doesn't like fish" },
+              { type: 'write', competency: 'writing', difficulty: 3, prompt: 'Escreve em inglês: "Eu gosto de ler."', answer: 'I like reading.', accept: ['I like reading.', 'i like to read', 'i love reading'] },
+              { type: 'speak', competency: 'speaking', difficulty: 3, prompt: 'Diz em voz alta a frase abaixo.', say: 'I like music and books.' },
+            ],
+          },
+          {
+            id: 'en-u8-l4',
+            title: 'Onde fica...?',
+            exercises: [
+              { type: 'match', competency: 'vocabulary', difficulty: 1, prompt: 'Liga cada palavra à sua tradução.', pairs: [['Left', 'Esquerda'], ['Right', 'Direita'], ['Straight on', 'Em frente'], ['Street', 'Rua']] },
+              { type: 'choice', competency: 'vocabulary', difficulty: 1, prompt: 'Como se pergunta "Onde fica a estação?" em inglês?', options: ['Where is the station?', 'What is the station?', 'When is the station?'], answer: 'Where is the station?' },
+              { type: 'listen', competency: 'listening', difficulty: 2, prompt: 'Ouve e escolhe a frase que ouviste.', say: 'Turn left at the bank.', options: ['Turn left at the bank.', 'Turn right at the bank.', 'Turn left at the park.'], answer: 'Turn left at the bank.' },
+              { type: 'choice', competency: 'reading', difficulty: 2, prompt: 'Lê: "Go straight on. The museum is next to the pharmacy." Onde fica o museu?', options: ['Ao lado da farmácia', 'Em frente à farmácia', 'Atrás da farmácia'], answer: 'Ao lado da farmácia' },
+              { type: 'choice', competency: 'grammar', difficulty: 2, prompt: 'The bank ___ in the main square.', options: ['is', 'are', 'am'], answer: 'is' },
+              { type: 'order', competency: 'grammar', difficulty: 2, prompt: 'Ordena as palavras para dizer "Vire à direita na segunda rua".', words: ['street', 'second', 'the', 'at', 'right', 'Turn'], answer: 'Turn right at the second street' },
+              { type: 'write', competency: 'writing', difficulty: 3, prompt: 'Escreve em inglês: "Onde fica a farmácia?"', answer: 'Where is the pharmacy?', accept: ['Where is the pharmacy?', "where's the pharmacy", 'where is the chemist'] },
+              { type: 'speak', competency: 'speaking', difficulty: 3, prompt: 'Diz em voz alta a frase abaixo.', say: 'Excuse me, where is the station?' },
+            ],
+          },
+        ],
+      },
+      {
+        id: 'en-u9',
+        title: 'Unidade 9 · Restaurante e caminhos (contexto: viagens)',
+        level: 'A2',
+        lessons: [
+          {
+            id: 'en-u9-l1',
+            title: 'Reservar e pedir no restaurante',
+            exercises: [
+              { type: 'choice', competency: 'vocabulary', difficulty: 1, prompt: '"Starter", "main course" e "dessert" são...', options: ['Partes de uma refeição', 'Tipos de bebida', 'Formas de pagar'], answer: 'Partes de uma refeição' },
+              { type: 'listen', competency: 'listening', difficulty: 2, prompt: 'Ouve. Para quantas pessoas é a reserva?', say: "I'd like to book a table for four people at eight o'clock.", options: ['Two', 'Four', 'Eight'], answer: 'Four' },
+              { type: 'listen', competency: 'listening', difficulty: 2, prompt: 'Ouve outra vez. A que horas é a reserva?', say: "I'd like to book a table for four people at eight o'clock.", options: ['At four', 'At eight', 'At six'], answer: 'At eight' },
+              { type: 'choice', competency: 'grammar', difficulty: 2, prompt: 'Could I ___ the menu, please?', options: ['see', 'to see', 'seeing'], answer: 'see' },
+              { type: 'choice', competency: 'grammar', difficulty: 2, prompt: 'We ___ a table for two. Our name is Silva.', options: ['have booked', 'has booked', 'booking'], answer: 'have booked' },
+              { type: 'choice', competency: 'reading', difficulty: 2, prompt: 'Lê: "I\'m sorry, but this soup is cold. Could you heat it up, please?" O que pede o cliente?', options: ['Que aqueçam a sopa', 'Outra sopa diferente', 'A conta'], answer: 'Que aqueçam a sopa' },
+              { type: 'order', competency: 'grammar', difficulty: 3, prompt: 'Ordena as palavras para pedir a conta.', words: ['bill', 'the', 'have', 'we', 'Could', 'please'], answer: 'Could we have the bill please' },
+              { type: 'write', competency: 'writing', difficulty: 3, prompt: 'Escreve em inglês: "Sou alérgico a frutos secos."', answer: "I'm allergic to nuts.", accept: ["I'm allergic to nuts.", 'i am allergic to nuts'] },
+              { type: 'speak', competency: 'speaking', difficulty: 3, prompt: 'Diz em voz alta a frase abaixo.', say: "I'd like the fish of the day, please." },
+            ],
+          },
+          {
+            id: 'en-u9-l2',
+            title: 'Explicar o caminho',
+            exercises: [
+              { type: 'listen', competency: 'listening', difficulty: 2, prompt: 'Ouve. Que rua deves apanhar?', say: 'Go along this street and take the second turning on the left. The post office is opposite the church.', options: ['The first on the left', 'The second on the left', 'The second on the right'], answer: 'The second on the left' },
+              { type: 'listen', competency: 'listening', difficulty: 2, prompt: 'Ouve outra vez. Onde fica o correio?', say: 'Go along this street and take the second turning on the left. The post office is opposite the church.', options: ['Opposite the church', 'Next to the church', 'Behind the church'], answer: 'Opposite the church' },
+              { type: 'choice', competency: 'vocabulary', difficulty: 2, prompt: 'O que quer dizer "crossroads"?', options: ['Cruzamento', 'Ponte', 'Rotunda'], answer: 'Cruzamento' },
+              { type: 'choice', competency: 'grammar', difficulty: 3, prompt: 'Excuse me, could you tell me where the museum ___?', options: ['is', 'is it', 'does'], answer: 'is' },
+              { type: 'choice', competency: 'reading', difficulty: 2, prompt: 'Lê: "It\'s about ten minutes on foot, or you can take the number 12 bus." O que é verdade?', options: ['Fica a cerca de 10 minutos a pé', 'Fica a 12 minutos a pé', 'Só se chega de autocarro'], answer: 'Fica a cerca de 10 minutos a pé' },
+              { type: 'order', competency: 'grammar', difficulty: 2, prompt: 'Ordena as palavras para perguntar "A que distância fica daqui?".', words: ['here', 'from', 'it', 'is', 'far', 'How'], answer: 'How far is it from here' },
+              { type: 'write', competency: 'writing', difficulty: 3, prompt: 'Escreve em inglês: "Pode dizer-me onde fica a estação?"', answer: 'Could you tell me where the station is?', accept: ['Could you tell me where the station is?', 'can you tell me where the station is', 'could you tell me where the station is please', 'can you tell me where the station is please'] },
+              { type: 'speak', competency: 'speaking', difficulty: 3, prompt: 'Diz em voz alta a frase abaixo.', say: 'Is it far from here?' },
+            ],
+          },
+        ],
+      },
     ],
   },
 
@@ -297,6 +403,109 @@ const COURSES = {
               { type: 'write', competency: 'writing', difficulty: 2, prompt: 'Corrige a frase: "Je suis vingt ans."', answer: 'J\'ai vingt ans.', accept: ['J\'ai vingt ans.', 'j\'ai vingt ans', 'jai vingt ans', 'j ai vingt ans'] },
               { type: 'write', competency: 'writing', difficulty: 2, prompt: 'Passa para a forma negativa: "Il parle anglais."', answer: 'Il ne parle pas anglais.', accept: ['Il ne parle pas anglais.', 'il ne parle pas anglais'] },
               { type: 'write', competency: 'writing', difficulty: 2, prompt: 'Escreve a pergunta para esta resposta: "J\'habite à Coimbra."', answer: 'Où habites-tu ?', accept: ['Où habites-tu ?', 'où habites-tu', 'où habites tu', 'ou habites tu'] },
+            ],
+          },
+        ],
+      },
+      // Unidades 2 e 3: exercícios originais, inspirados nos temas do curso de principiantes
+      // "Online Language Support" da EU Academy (café, compras, gostos, caminhos). Nenhum texto foi copiado.
+      // Escritos pelo assistente em 2026-12-01: ainda por rever pelo responsável do projeto.
+      {
+        id: 'fr-u2',
+        title: 'Unidade 2 · No café, nas compras e na rua (contexto: dia a dia e viagens)',
+        level: 'A1',
+        lessons: [
+          {
+            id: 'fr-u2-l1',
+            title: 'No café',
+            exercises: [
+              { type: 'choice', competency: 'vocabulary', difficulty: 1, prompt: 'Como se diz "água" em francês?', options: ['Eau', 'Lait', 'Pain', 'Jus'], answer: 'Eau' },
+              { type: 'match', competency: 'vocabulary', difficulty: 1, prompt: 'Liga cada palavra à sua tradução.', pairs: [['Lait', 'Leite'], ['Thé', 'Chá'], ["Jus d'orange", 'Sumo de laranja'], ['Gâteau', 'Bolo']] },
+              { type: 'listen', competency: 'listening', difficulty: 1, prompt: 'Ouve e escolhe a frase que ouviste.', say: "Un café, s'il vous plaît.", options: ["Un café, s'il vous plaît.", "Un thé, s'il vous plaît.", "Un gâteau, s'il vous plaît."], answer: "Un café, s'il vous plaît." },
+              { type: 'order', competency: 'grammar', difficulty: 2, prompt: 'Ordena as palavras para dizer "Queria um chá".', words: ['thé', 'un', 'voudrais', 'Je'], answer: 'Je voudrais un thé' },
+              { type: 'choice', competency: 'reading', difficulty: 2, prompt: 'O empregado pergunta "Vous désirez autre chose ?". O que quer dizer?', options: ['Deseja mais alguma coisa?', 'Quanto custa?', 'Pode sentar-se.'], answer: 'Deseja mais alguma coisa?' },
+              { type: 'choice', competency: 'grammar', difficulty: 2, prompt: "___ addition, s'il vous plaît.", options: ["L'", 'La', 'Le'], answer: "L'" },
+              { type: 'write', competency: 'writing', difficulty: 2, prompt: 'Escreve em francês: "Uma garrafa de água, por favor."', answer: "Une bouteille d'eau, s'il vous plaît.", accept: ["Une bouteille d'eau, s'il vous plaît.", "une bouteille d'eau s'il vous plait", "une bouteille d'eau s'il te plaît", "une bouteille d'eau"] },
+              { type: 'speak', competency: 'speaking', difficulty: 3, prompt: 'Diz em voz alta a frase abaixo.', say: "L'addition, s'il vous plaît." },
+            ],
+          },
+          {
+            id: 'fr-u2-l2',
+            title: 'Às compras',
+            exercises: [
+              { type: 'match', competency: 'vocabulary', difficulty: 1, prompt: 'Liga cada palavra à sua tradução.', pairs: [['Pommes', 'Maçãs'], ['Pain', 'Pão'], ['Fromage', 'Queijo'], ['Œufs', 'Ovos']] },
+              { type: 'choice', competency: 'vocabulary', difficulty: 1, prompt: 'Como se diz "Quanto custa?" em francês?', options: ["C'est combien ?", 'Quel âge as-tu ?', "Où est-ce ?"], answer: "C'est combien ?" },
+              { type: 'listen', competency: 'listening', difficulty: 2, prompt: 'Ouve o preço e escolhe o valor certo.', say: 'Ça fait trois euros cinquante.', options: ['3,50 €', '13,50 €', '3,15 €'], answer: '3,50 €' },
+              { type: 'choice', competency: 'grammar', difficulty: 2, prompt: "Je voudrais ___ pain, s'il vous plaît.", options: ['du', 'de la', 'des'], answer: 'du' },
+              { type: 'choice', competency: 'grammar', difficulty: 2, prompt: 'Un kilo ___ tomates, s\'il vous plaît.', options: ['de', 'des', 'du'], answer: 'de' },
+              { type: 'choice', competency: 'reading', difficulty: 2, prompt: 'Lê a lista: "Liste de courses : du lait, du pain, deux kilos de pommes de terre, six œufs." Quantos ovos são precisos?', options: ['Dois', 'Seis', 'Dez'], answer: 'Seis' },
+              { type: 'order', competency: 'grammar', difficulty: 2, prompt: 'Ordena as palavras para dizer "Queria um quilo de tomates".', words: ['tomates', 'de', 'kilo', 'un', 'voudrais', 'Je'], answer: 'Je voudrais un kilo de tomates' },
+              { type: 'write', competency: 'writing', difficulty: 2, prompt: 'Escreve em francês: "Quanto custa o pão?"', answer: 'Combien coûte le pain ?', accept: ['Combien coûte le pain ?', 'combien coute le pain', 'le pain coûte combien', 'le pain coute combien', "c'est combien le pain"] },
+              { type: 'speak', competency: 'speaking', difficulty: 3, prompt: 'Diz em voz alta a frase abaixo.', say: "C'est combien ?" },
+            ],
+          },
+          {
+            id: 'fr-u2-l3',
+            title: 'Gosto e não gosto',
+            exercises: [
+              { type: 'choice', competency: 'vocabulary', difficulty: 1, prompt: 'Como se diz "Eu gosto de chocolate" em francês?', options: ["J'aime le chocolat", 'Je suis chocolat', "J'ai du chocolat"], answer: "J'aime le chocolat" },
+              { type: 'match', competency: 'vocabulary', difficulty: 1, prompt: 'Liga cada expressão à sua tradução.', pairs: [["J'aime", 'Eu gosto'], ["J'adore", 'Eu adoro'], ["Je n'aime pas", 'Eu não gosto'], ['Je déteste', 'Eu detesto']] },
+              { type: 'choice', competency: 'grammar', difficulty: 2, prompt: 'Elle ___ le football.', options: ['aime', 'aimes', 'aiment'], answer: 'aime' },
+              { type: 'choice', competency: 'grammar', difficulty: 3, prompt: 'Nous ___ danser.', options: ['adorons', 'adorez', 'adorent'], answer: 'adorons' },
+              { type: 'listen', competency: 'listening', difficulty: 2, prompt: 'Ouve. De que é que esta pessoa não gosta?', say: "J'adore la musique, mais je n'aime pas danser.", options: ['Dançar', 'Ouvir música', 'Cantar'], answer: 'Dançar' },
+              { type: 'order', competency: 'grammar', difficulty: 2, prompt: 'Ordena as palavras para dizer "Ele não gosta de peixe".', words: ['poisson', 'le', 'pas', "n'aime", 'Il'], answer: "Il n'aime pas le poisson" },
+              { type: 'write', competency: 'writing', difficulty: 3, prompt: 'Escreve em francês: "Eu gosto de ler."', answer: "J'aime lire.", accept: ["J'aime lire.", 'j aime lire', "j'adore lire"] },
+              { type: 'speak', competency: 'speaking', difficulty: 3, prompt: 'Diz em voz alta a frase abaixo.', say: "J'aime beaucoup lire." },
+            ],
+          },
+          {
+            id: 'fr-u2-l4',
+            title: 'Onde fica...?',
+            exercises: [
+              { type: 'match', competency: 'vocabulary', difficulty: 1, prompt: 'Liga cada palavra à sua tradução.', pairs: [['Gauche', 'Esquerda'], ['Droite', 'Direita'], ['Tout droit', 'Em frente'], ['Rue', 'Rua']] },
+              { type: 'choice', competency: 'vocabulary', difficulty: 1, prompt: 'Como se pergunta "Onde fica a estação?" em francês?', options: ['Où est la gare ?', "Qu'est-ce que la gare ?", 'Quand est la gare ?'], answer: 'Où est la gare ?' },
+              { type: 'listen', competency: 'listening', difficulty: 2, prompt: 'Ouve e escolhe a frase que ouviste.', say: 'Tournez à gauche à la banque.', options: ['Tournez à gauche à la banque.', 'Tournez à droite à la banque.', 'Tournez à gauche au parc.'], answer: 'Tournez à gauche à la banque.' },
+              { type: 'choice', competency: 'reading', difficulty: 2, prompt: 'Lê: "Allez tout droit. Le musée est à côté de la pharmacie." Onde fica o museu?', options: ['Ao lado da farmácia', 'Em frente à farmácia', 'Atrás da farmácia'], answer: 'Ao lado da farmácia' },
+              { type: 'choice', competency: 'grammar', difficulty: 2, prompt: 'La gare est ___ côté du parc.', options: ['à', 'au', 'en'], answer: 'à' },
+              { type: 'order', competency: 'grammar', difficulty: 2, prompt: 'Ordena as palavras para dizer "Apanhe a segunda rua à direita".', words: ['droite', 'à', 'rue', 'deuxième', 'la', 'Prenez'], answer: 'Prenez la deuxième rue à droite' },
+              { type: 'write', competency: 'writing', difficulty: 3, prompt: 'Escreve em francês: "Onde fica a farmácia?"', answer: 'Où est la pharmacie ?', accept: ['Où est la pharmacie ?', 'ou est la pharmacie', 'où se trouve la pharmacie', 'ou se trouve la pharmacie'] },
+              { type: 'speak', competency: 'speaking', difficulty: 3, prompt: 'Diz em voz alta a frase abaixo.', say: 'Excusez-moi, où est la gare ?' },
+            ],
+          },
+        ],
+      },
+      {
+        id: 'fr-u3',
+        title: 'Unidade 3 · Restaurante e caminhos (contexto: viagens)',
+        level: 'A2',
+        lessons: [
+          {
+            id: 'fr-u3-l1',
+            title: 'Reservar e pedir no restaurante',
+            exercises: [
+              { type: 'choice', competency: 'vocabulary', difficulty: 1, prompt: '"Entrée", "plat principal" e "dessert" são...', options: ['Partes de uma refeição', 'Tipos de bebida', 'Formas de pagar'], answer: 'Partes de uma refeição' },
+              { type: 'listen', competency: 'listening', difficulty: 2, prompt: 'Ouve. Para quantas pessoas é a reserva?', say: 'Je voudrais réserver une table pour quatre personnes à vingt heures.', options: ['Deux', 'Quatre', 'Vingt'], answer: 'Quatre' },
+              { type: 'listen', competency: 'listening', difficulty: 2, prompt: 'Ouve outra vez. A que horas é a reserva?', say: 'Je voudrais réserver une table pour quatre personnes à vingt heures.', options: ['À quatre heures', 'À vingt heures', 'À dix-huit heures'], answer: 'À vingt heures' },
+              { type: 'choice', competency: 'grammar', difficulty: 2, prompt: 'Hier soir, nous ___ au restaurant.', options: ['avons dîné', 'dînons', 'dînerons'], answer: 'avons dîné' },
+              { type: 'choice', competency: 'grammar', difficulty: 2, prompt: "J'___ réservé une table pour deux.", options: ['ai', 'suis', 'as'], answer: 'ai' },
+              { type: 'choice', competency: 'reading', difficulty: 2, prompt: 'Lê: "Excusez-moi, mais la soupe est froide. Vous pouvez la réchauffer, s\'il vous plaît ?" O que pede o cliente?', options: ['Que aqueçam a sopa', 'Outra sopa diferente', 'A conta'], answer: 'Que aqueçam a sopa' },
+              { type: 'order', competency: 'grammar', difficulty: 3, prompt: 'Ordena as palavras para pedir a conta.', words: ["l'addition", 'avoir', 'peux', 'Je'], answer: "Je peux avoir l'addition" },
+              { type: 'write', competency: 'writing', difficulty: 3, prompt: 'Escreve em francês: "Sou alérgico a frutos secos."', answer: 'Je suis allergique aux fruits à coque.', accept: ['Je suis allergique aux fruits à coque.', 'je suis allergique aux fruits a coque', 'je suis allergique aux noix'] },
+              { type: 'speak', competency: 'speaking', difficulty: 3, prompt: 'Diz em voz alta a frase abaixo.', say: "Pour moi, le poisson du jour, s'il vous plaît." },
+            ],
+          },
+          {
+            id: 'fr-u3-l2',
+            title: 'Explicar o caminho',
+            exercises: [
+              { type: 'listen', competency: 'listening', difficulty: 2, prompt: 'Ouve. Que rua deves apanhar?', say: "Suivez cette rue et prenez la deuxième à gauche. La poste est en face de l'église.", options: ['La première à gauche', 'La deuxième à gauche', 'La deuxième à droite'], answer: 'La deuxième à gauche' },
+              { type: 'listen', competency: 'listening', difficulty: 2, prompt: 'Ouve outra vez. Onde fica o correio?', say: "Suivez cette rue et prenez la deuxième à gauche. La poste est en face de l'église.", options: ["En face de l'église", "À côté de l'église", "Derrière l'église"], answer: "En face de l'église" },
+              { type: 'choice', competency: 'vocabulary', difficulty: 2, prompt: 'O que quer dizer "carrefour"?', options: ['Cruzamento', 'Ponte', 'Rotunda'], answer: 'Cruzamento' },
+              { type: 'choice', competency: 'grammar', difficulty: 3, prompt: 'Pouvez-vous me dire où ___ le musée ?', options: ['se trouve', 'se trouve-t-il', 'trouve'], answer: 'se trouve' },
+              { type: 'choice', competency: 'reading', difficulty: 2, prompt: 'Lê: "C\'est à dix minutes à pied, ou vous pouvez prendre le bus numéro 12." O que é verdade?', options: ['Fica a 10 minutos a pé', 'Fica a 12 minutos a pé', 'Só se chega de autocarro'], answer: 'Fica a 10 minutos a pé' },
+              { type: 'order', competency: 'grammar', difficulty: 2, prompt: 'Ordena as palavras para perguntar "Fica longe daqui?".', words: ["d'ici", 'loin', "C'est"], answer: "C'est loin d'ici" },
+              { type: 'write', competency: 'writing', difficulty: 3, prompt: 'Escreve em francês: "Pode dizer-me onde fica a estação?"', answer: 'Pouvez-vous me dire où est la gare ?', accept: ['Pouvez-vous me dire où est la gare ?', 'pouvez vous me dire où est la gare', 'pouvez-vous me dire où se trouve la gare', 'vous pouvez me dire où est la gare', 'pouvez-vous me dire ou est la gare'] },
+              { type: 'speak', competency: 'speaking', difficulty: 3, prompt: 'Diz em voz alta a frase abaixo.', say: "C'est loin d'ici ?" },
             ],
           },
         ],
@@ -358,6 +567,109 @@ const COURSES = {
             ],
           },
           { id: 'es-u1-l3', title: 'Despedidas', bank: ['es-a1-vocab-despedida-001'] },
+        ],
+      },
+      // Unidades 2 e 3: exercícios originais, inspirados nos temas do curso de principiantes
+      // "Online Language Support" da EU Academy (café, compras, gostos, caminhos). Nenhum texto foi copiado.
+      // Escritos pelo assistente em 2026-12-01: ainda por rever pelo responsável do projeto.
+      {
+        id: 'es-u2',
+        title: 'Unidade 2 · No café, nas compras e na rua (contexto: dia a dia e viagens)',
+        level: 'A1',
+        lessons: [
+          {
+            id: 'es-u2-l1',
+            title: 'No café',
+            exercises: [
+              { type: 'choice', competency: 'vocabulary', difficulty: 1, prompt: 'Como se diz "água" em espanhol?', options: ['Agua', 'Leche', 'Pan', 'Zumo'], answer: 'Agua' },
+              { type: 'match', competency: 'vocabulary', difficulty: 1, prompt: 'Liga cada palavra à sua tradução.', pairs: [['Leche', 'Leite'], ['Té', 'Chá'], ['Zumo de naranja', 'Sumo de laranja'], ['Bocadillo', 'Sanduíche']] },
+              { type: 'listen', competency: 'listening', difficulty: 1, prompt: 'Ouve e escolhe a frase que ouviste.', say: 'Un café con leche, por favor.', options: ['Un café con leche, por favor.', 'Un té con leche, por favor.', 'Un café solo, por favor.'], answer: 'Un café con leche, por favor.' },
+              { type: 'order', competency: 'grammar', difficulty: 2, prompt: 'Ordena as palavras para dizer "Queria um chá, por favor".', words: ['favor', 'por', 'té', 'un', 'Quería'], answer: 'Quería un té por favor' },
+              { type: 'choice', competency: 'reading', difficulty: 2, prompt: 'O empregado pergunta "¿Algo más?". O que quer dizer?', options: ['Mais alguma coisa?', 'Quanto custa?', 'Pode sentar-se.'], answer: 'Mais alguma coisa?' },
+              { type: 'choice', competency: 'grammar', difficulty: 2, prompt: 'Para pedir a conta ao empregado: "¿Me ___ la cuenta, por favor?"', options: ['trae', 'traigo', 'traemos'], answer: 'trae' },
+              { type: 'write', competency: 'writing', difficulty: 2, prompt: 'Escreve em espanhol: "Uma garrafa de água, por favor."', answer: 'Una botella de agua, por favor.', accept: ['Una botella de agua, por favor.', 'una botella de agua'] },
+              { type: 'speak', competency: 'speaking', difficulty: 3, prompt: 'Diz em voz alta a frase abaixo.', say: 'La cuenta, por favor.' },
+            ],
+          },
+          {
+            id: 'es-u2-l2',
+            title: 'Às compras',
+            exercises: [
+              { type: 'match', competency: 'vocabulary', difficulty: 1, prompt: 'Liga cada palavra à sua tradução.', pairs: [['Manzanas', 'Maçãs'], ['Pan', 'Pão'], ['Queso', 'Queijo'], ['Huevos', 'Ovos']] },
+              { type: 'choice', competency: 'vocabulary', difficulty: 1, prompt: 'Como se diz "Quanto custa?" em espanhol?', options: ['¿Cuánto cuesta?', '¿Cuántos años tiene?', '¿Dónde está?'], answer: '¿Cuánto cuesta?' },
+              { type: 'listen', competency: 'listening', difficulty: 2, prompt: 'Ouve o preço e escolhe o valor certo.', say: 'Son tres euros con cincuenta.', options: ['3,50 €', '13,50 €', '3,15 €'], answer: '3,50 €' },
+              { type: 'choice', competency: 'grammar', difficulty: 2, prompt: '¿___ manzanas quiere?', options: ['Cuántas', 'Cuántos', 'Cuánto'], answer: 'Cuántas' },
+              { type: 'choice', competency: 'grammar', difficulty: 2, prompt: '¿Cuánto ___ los tomates?', options: ['cuestan', 'cuesta', 'cuesto'], answer: 'cuestan' },
+              { type: 'choice', competency: 'reading', difficulty: 2, prompt: 'Lê a lista: "Lista de la compra: leche, pan, dos kilos de patatas, seis huevos." Quantos ovos são precisos?', options: ['Dois', 'Seis', 'Dez'], answer: 'Seis' },
+              { type: 'order', competency: 'grammar', difficulty: 2, prompt: 'Ordena as palavras para dizer "Queria um quilo de tomates".', words: ['tomates', 'de', 'kilo', 'un', 'Quería'], answer: 'Quería un kilo de tomates' },
+              { type: 'write', competency: 'writing', difficulty: 2, prompt: 'Escreve em espanhol: "Quanto custa o pão?"', answer: '¿Cuánto cuesta el pan?', accept: ['¿Cuánto cuesta el pan?', 'cuanto cuesta el pan'] },
+              { type: 'speak', competency: 'speaking', difficulty: 3, prompt: 'Diz em voz alta a frase abaixo.', say: '¿Cuánto cuesta?' },
+            ],
+          },
+          {
+            id: 'es-u2-l3',
+            title: 'Gosto e não gosto',
+            exercises: [
+              { type: 'choice', competency: 'vocabulary', difficulty: 1, prompt: 'Como se diz "Eu gosto de chocolate" em espanhol?', options: ['Me gusta el chocolate', 'Soy chocolate', 'Tengo chocolate'], answer: 'Me gusta el chocolate' },
+              { type: 'match', competency: 'vocabulary', difficulty: 1, prompt: 'Liga cada expressão à sua tradução.', pairs: [['Me gusta', 'Eu gosto'], ['Me encanta', 'Eu adoro'], ['No me gusta', 'Eu não gosto'], ['Odio', 'Eu detesto']] },
+              { type: 'choice', competency: 'grammar', difficulty: 2, prompt: 'A mi hermana le ___ los perros.', options: ['gustan', 'gusta', 'gusto'], answer: 'gustan' },
+              { type: 'choice', competency: 'grammar', difficulty: 3, prompt: 'A nosotros nos ___ bailar.', options: ['gusta', 'gustan', 'gustamos'], answer: 'gusta' },
+              { type: 'listen', competency: 'listening', difficulty: 2, prompt: 'Ouve. De que é que esta pessoa não gosta?', say: 'Me encanta la música, pero no me gusta bailar.', options: ['Dançar', 'Ouvir música', 'Cantar'], answer: 'Dançar' },
+              { type: 'order', competency: 'grammar', difficulty: 2, prompt: 'Ordena as palavras para dizer "Ele não gosta de peixe".', words: ['pescado', 'el', 'gusta', 'le', 'No'], answer: 'No le gusta el pescado' },
+              { type: 'write', competency: 'writing', difficulty: 3, prompt: 'Escreve em espanhol: "Eu gosto de ler."', answer: 'Me gusta leer.', accept: ['Me gusta leer.', 'a mí me gusta leer', 'a mi me gusta leer'] },
+              { type: 'speak', competency: 'speaking', difficulty: 3, prompt: 'Diz em voz alta a frase abaixo.', say: 'Me gusta mucho leer.' },
+            ],
+          },
+          {
+            id: 'es-u2-l4',
+            title: 'Onde fica...?',
+            exercises: [
+              { type: 'match', competency: 'vocabulary', difficulty: 1, prompt: 'Liga cada palavra à sua tradução.', pairs: [['Izquierda', 'Esquerda'], ['Derecha', 'Direita'], ['Todo recto', 'Em frente'], ['Calle', 'Rua']] },
+              { type: 'choice', competency: 'vocabulary', difficulty: 1, prompt: 'Como se pergunta "Onde fica a estação?" em espanhol?', options: ['¿Dónde está la estación?', '¿Qué es la estación?', '¿Cuándo es la estación?'], answer: '¿Dónde está la estación?' },
+              { type: 'listen', competency: 'listening', difficulty: 2, prompt: 'Ouve e escolhe a frase que ouviste.', say: 'Gire a la izquierda en el banco.', options: ['Gire a la izquierda en el banco.', 'Gire a la derecha en el banco.', 'Gire a la izquierda en el parque.'], answer: 'Gire a la izquierda en el banco.' },
+              { type: 'choice', competency: 'reading', difficulty: 2, prompt: 'Lê: "Siga todo recto. El museo está al lado de la farmacia." Onde fica o museu?', options: ['Ao lado da farmácia', 'Em frente à farmácia', 'Atrás da farmácia'], answer: 'Ao lado da farmácia' },
+              { type: 'choice', competency: 'grammar', difficulty: 2, prompt: 'El banco ___ en la plaza mayor.', options: ['está', 'es', 'hay'], answer: 'está' },
+              { type: 'order', competency: 'grammar', difficulty: 2, prompt: 'Ordena as palavras para dizer "Apanhe a segunda rua à direita".', words: ['derecha', 'la', 'a', 'calle', 'segunda', 'la', 'Tome'], answer: 'Tome la segunda calle a la derecha' },
+              { type: 'write', competency: 'writing', difficulty: 3, prompt: 'Escreve em espanhol: "Onde fica a farmácia?"', answer: '¿Dónde está la farmacia?', accept: ['¿Dónde está la farmacia?', 'donde esta la farmacia', 'donde está la farmacia'] },
+              { type: 'speak', competency: 'speaking', difficulty: 3, prompt: 'Diz em voz alta a frase abaixo.', say: 'Perdone, ¿dónde está la estación?' },
+            ],
+          },
+        ],
+      },
+      {
+        id: 'es-u3',
+        title: 'Unidade 3 · Restaurante e caminhos (contexto: viagens)',
+        level: 'A2',
+        lessons: [
+          {
+            id: 'es-u3-l1',
+            title: 'Reservar e pedir no restaurante',
+            exercises: [
+              { type: 'choice', competency: 'vocabulary', difficulty: 1, prompt: '"Primer plato", "segundo plato" e "postre" são...', options: ['Partes de uma refeição', 'Tipos de bebida', 'Formas de pagar'], answer: 'Partes de uma refeição' },
+              { type: 'listen', competency: 'listening', difficulty: 2, prompt: 'Ouve. Para quantas pessoas é a reserva?', say: 'Quería reservar una mesa para cuatro personas a las nueve.', options: ['Dos', 'Cuatro', 'Nueve'], answer: 'Cuatro' },
+              { type: 'listen', competency: 'listening', difficulty: 2, prompt: 'Ouve outra vez. A que horas é a reserva?', say: 'Quería reservar una mesa para cuatro personas a las nueve.', options: ['A las cuatro', 'A las nueve', 'A las seis'], answer: 'A las nueve' },
+              { type: 'choice', competency: 'grammar', difficulty: 2, prompt: 'Ayer ___ en un restaurante muy bueno.', options: ['cenamos', 'cenaremos', 'cenar'], answer: 'cenamos' },
+              { type: 'choice', competency: 'grammar', difficulty: 2, prompt: 'Hemos ___ una mesa para dos.', options: ['reservado', 'reservar', 'reservando'], answer: 'reservado' },
+              { type: 'choice', competency: 'reading', difficulty: 2, prompt: 'Lê: "Perdone, pero la sopa está fría. ¿Me la puede calentar, por favor?" O que pede o cliente?', options: ['Que aqueçam a sopa', 'Outra sopa diferente', 'A conta'], answer: 'Que aqueçam a sopa' },
+              { type: 'order', competency: 'grammar', difficulty: 3, prompt: 'Ordena as palavras para pedir a conta.', words: ['cuenta', 'la', 'trae', 'Nos', 'por', 'favor'], answer: 'Nos trae la cuenta por favor' },
+              { type: 'write', competency: 'writing', difficulty: 3, prompt: 'Escreve em espanhol: "Sou alérgico a frutos secos."', answer: 'Soy alérgico a los frutos secos.', accept: ['Soy alérgico a los frutos secos.', 'soy alergico a los frutos secos', 'soy alérgica a los frutos secos', 'soy alergica a los frutos secos', 'soy alérgico a frutos secos'] },
+              { type: 'speak', competency: 'speaking', difficulty: 3, prompt: 'Diz em voz alta a frase abaixo.', say: 'Para mí, el pescado del día, por favor.' },
+            ],
+          },
+          {
+            id: 'es-u3-l2',
+            title: 'Explicar o caminho',
+            exercises: [
+              { type: 'listen', competency: 'listening', difficulty: 2, prompt: 'Ouve. Que rua deves apanhar?', say: 'Siga por esta calle y tome la segunda a la izquierda. Correos está enfrente de la iglesia.', options: ['La primera a la izquierda', 'La segunda a la izquierda', 'La segunda a la derecha'], answer: 'La segunda a la izquierda' },
+              { type: 'listen', competency: 'listening', difficulty: 2, prompt: 'Ouve outra vez. Onde fica o correio?', say: 'Siga por esta calle y tome la segunda a la izquierda. Correos está enfrente de la iglesia.', options: ['Enfrente de la iglesia', 'Al lado de la iglesia', 'Detrás de la iglesia'], answer: 'Enfrente de la iglesia' },
+              { type: 'choice', competency: 'vocabulary', difficulty: 2, prompt: 'O que quer dizer "cruce"?', options: ['Cruzamento', 'Ponte', 'Rotunda'], answer: 'Cruzamento' },
+              { type: 'choice', competency: 'grammar', difficulty: 3, prompt: '¿Sabe usted dónde ___ el museo?', options: ['está', 'es', 'hay'], answer: 'está' },
+              { type: 'choice', competency: 'reading', difficulty: 2, prompt: 'Lê: "Está a unos diez minutos a pie, o puede coger el autobús número 12." O que é verdade?', options: ['Fica a cerca de 10 minutos a pé', 'Fica a 12 minutos a pé', 'Só se chega de autocarro'], answer: 'Fica a cerca de 10 minutos a pé' },
+              { type: 'order', competency: 'grammar', difficulty: 2, prompt: 'Ordena as palavras para perguntar "Fica longe daqui?".', words: ['aquí', 'de', 'lejos', 'Está'], answer: 'Está lejos de aquí' },
+              { type: 'write', competency: 'writing', difficulty: 3, prompt: 'Escreve em espanhol: "Pode dizer-me onde fica a estação?"', answer: '¿Me puede decir dónde está la estación?', accept: ['¿Me puede decir dónde está la estación?', 'me puede decir donde esta la estacion', 'puede decirme dónde está la estación', 'puede decirme donde esta la estacion', 'me podría decir dónde está la estación', 'me podria decir donde esta la estacion'] },
+              { type: 'speak', competency: 'speaking', difficulty: 3, prompt: 'Diz em voz alta a frase abaixo.', say: '¿Está lejos de aquí?' },
+            ],
+          },
         ],
       },
     ],

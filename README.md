@@ -69,6 +69,7 @@ Cada exercício indica a área que avalia (`competency`) e o grau de dificuldade
 
 - Inglês: revisto pelo assistente. Antes de usar com as crianças ou em contexto de exame, convém uma leitura por um falante nativo.
 - Francês e espanhol: primeiras lições escritas pelo assistente. Precisam de validação por um falante nativo antes de serem usadas como referência.
+- Unidades de dia a dia (A1: café, compras, gostos, caminhos) e de viagem (A2: restaurante, explicar o caminho), em inglês, espanhol e francês: exercícios originais, inspirados nos temas do curso de principiantes da EU Academy. Nenhum texto, áudio ou vídeo foi copiado, porque as lições desse curso exigem conta e a licença de reutilização não está confirmada. Ainda por rever.
 - Nenhuma das validações inclui a pronúncia, que só se avalia ouvindo.
 
 ## Tentativas

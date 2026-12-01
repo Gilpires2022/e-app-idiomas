@@ -218,7 +218,7 @@ function loadProgress(store) {
   const afterA2 = ctx.S('en', 'A2', (id) => a2ids.has(id));
   ok(afterA2 && ctx.lvl('en', afterA2.id) === 'B1', 'lições de A2 feitas: passa ao nível acima');
   const esB2 = ctx.S('es', 'B2', none);
-  ok(esB2 && ctx.lvl('es', esB2.id) === 'A1', 'curso sem lições de B2 (espanhol): usa o nível abaixo mais próximo');
+  ok(esB2 && ctx.lvl('es', esB2.id) === 'A2', 'curso sem lições de B2 (espanhol): usa o nível abaixo mais próximo');
   ok(ctx.S('en', 'A1-', none).id === first.id && ctx.S('en', 'Pré-A1', none).id === first.id, 'Pré-A1 e A1 em consolidação começam em A1');
   ok(ctx.code({ level: 'A1 (em consolidação)' }) === 'A1' && ctx.code({ code: 'B1', level: 'B1' }) === 'B1', 'código do nível tirado de estimativas novas e antigas');
   ok(ctx.code(null) === null, 'sem estimativa não há código');
