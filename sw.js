@@ -1,7 +1,7 @@
 // Service worker: permite abrir a app sem rede depois da primeira visita.
 // Estratégia "rede primeiro": com internet, vem sempre a versão mais recente;
 // sem internet, usa a última cópia guardada. Assim, uma atualização publicada nunca fica presa.
-const CACHE = 'e-idiomas-v2';
+const CACHE = 'e-idiomas-v3';
 
 self.addEventListener('install', () => self.skipWaiting());
 

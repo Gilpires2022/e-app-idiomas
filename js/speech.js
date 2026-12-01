@@ -78,7 +78,7 @@ const Speech = (() => {
   // - Usa resultados parciais: no Android o reconhecimento termina por vezes sem resultado "final",
   //   e assim aproveitamos o que já foi ouvido em vez de dizer "não ouvi nada".
   // - Termina sozinho após uma pausa; stopListening() termina mais cedo e entrega o que ouviu.
-  function listen(lang, { onStart, onInterim } = {}) {
+  function listen(lang, { onStart, onInterim, onEvent } = {}) {
     return new Promise((resolve, reject) => {
       if (!Rec) return reject(new Error('unsupported'));
       if (window.isSecureContext === false) return reject(new Error('insecure'));
@@ -99,6 +99,12 @@ const Speech = (() => {
       let interimText = '';
       let lastError = '';
       let settled = false;
+      // O que o browser chegou a receber: ajuda a explicar porque não houve texto.
+      const got = { audio: false, sound: false, speech: false };
+      const ev = (name, detail) => onEvent && onEvent(name, detail);
+      // Sem texto: o erro do browser, ou o ponto onde o som deixou de chegar.
+      const noTextError = () =>
+        new Error(lastError && lastError !== 'no-speech' ? lastError : got.speech || got.sound ? 'no-match' : got.audio ? 'no-sound' : 'no-audio');
       const finish = (err, text) => {
         if (settled) return;
         settled = true;
@@ -115,9 +121,24 @@ const Speech = (() => {
         } catch {
           // ignorar
         }
-        setTimeout(() => (heard() ? finish(null, heard()) : finish(new Error(lastError || 'no-speech'))), 1500);
-      }, 15000);
-      r.onstart = () => onStart && onStart();
+        setTimeout(() => (heard() ? finish(null, heard()) : finish(noTextError())), 1500);
+      }, 10000);
+      r.onstart = () => {
+        ev('start');
+        if (onStart) onStart();
+      };
+      r.onaudiostart = () => {
+        got.audio = true;
+        ev('audio');
+      };
+      r.onsoundstart = () => {
+        got.sound = true;
+        ev('sound');
+      };
+      r.onspeechstart = () => {
+        got.speech = true;
+        ev('speech');
+      };
       r.onresult = (e) => {
         let fin = '';
         let tmp = '';
@@ -130,14 +151,17 @@ const Speech = (() => {
         finalText = fin.trim();
         interimText = tmp.trim();
         if (onInterim) onInterim((finalText + ' ' + interimText).trim());
+        ev('result', (finalText + ' ' + interimText).trim());
       };
       r.onerror = (e) => {
         lastError = e.error || 'erro';
+        ev('error', lastError);
       };
       r.onend = () => {
+        ev('end');
         const t = heard();
         if (t) finish(null, t);
-        else finish(new Error(lastError || 'no-speech'));
+        else finish(noTextError());
       };
       active = r;
       try {
@@ -146,6 +170,36 @@ const Speech = (() => {
         finish(new Error(err && err.name === 'InvalidStateError' ? 'busy' : 'start-failed'));
       }
     });
+  }
+
+  // Mede o volume do microfone durante "ms" milissegundos (teste do microfone).
+  // onLevel(0..1) é chamado várias vezes; resolve para o volume máximo.
+  async function measureMic(ms, onLevel) {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    const AC = window.AudioContext || window.webkitAudioContext;
+    const ctx = new AC();
+    const src = ctx.createMediaStreamSource(stream);
+    const an = ctx.createAnalyser();
+    an.fftSize = 512;
+    src.connect(an);
+    const data = new Uint8Array(an.fftSize);
+    let max = 0;
+    await new Promise((resolve) => {
+      const t0 = Date.now();
+      const tick = () => {
+        an.getByteTimeDomainData(data);
+        let peak = 0;
+        for (const v of data) peak = Math.max(peak, Math.abs(v - 128) / 128);
+        max = Math.max(max, peak);
+        if (onLevel) onLevel(peak);
+        if (Date.now() - t0 < ms) setTimeout(tick, 60);
+        else resolve();
+      };
+      tick();
+    });
+    stream.getTracks().forEach((t) => t.stop());
+    ctx.close();
+    return max;
   }
 
   // Termina a escuta já e entrega o que foi ouvido até agora.
@@ -203,6 +257,7 @@ const Speech = (() => {
     listen,
     stopListening,
     micPermission,
+    measureMic,
     startRecording,
     supportsVoice: !!Rec,
     supportsTTS: !!synth,

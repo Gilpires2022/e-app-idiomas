@@ -27,6 +27,13 @@ const Exercises = (() => {
     }
     if (c.includes('audio-capture') || c.includes('NotFound') || c.includes('NotReadable'))
       return 'Não consegui usar o microfone. Pode estar a ser usado por outra app (por exemplo, uma chamada). Fecha-a e tenta outra vez.' + write + tail;
+    if (c.includes('no-audio') || c.includes('no-sound')) {
+      if (Speech.isAndroid)
+        return 'O microfone abriu, mas o reconhecimento de voz do telemóvel não recebeu som. No Android, quem ouve é a app Google. Abre Definições › Aplicações › Google › Permissões › Microfone e escolhe Permitir. Depois tenta outra vez. Se continuar, faz o teste do microfone em baixo.' + write + tail;
+      return 'O microfone abriu, mas não chegou som. Verifica se o microfone certo está escolhido e não está em silêncio, ou faz o teste do microfone em baixo.' + write + tail;
+    }
+    if (c.includes('no-match'))
+      return 'Ouvi som, mas não percebi palavras. Ouve o modelo, fala um pouco mais alto e perto do telemóvel.' + write + tail;
     if (c.includes('no-speech') || c.includes('não ouvi nada'))
       return 'Não ouvi nada. Carrega em Falar, espera pelo sinal "A ouvir" e fala perto do telemóvel.' + write + tail;
     if (c.includes('network'))
@@ -692,7 +699,75 @@ const Exercises = (() => {
       el('summary', '', 'O áudio pode sair do aparelho. Saber mais'),
       el('p', '', 'Para reconhecer a fala, o navegador pode processar o áudio no dispositivo ou enviá-lo ao seu próprio serviço de reconhecimento. A tua gravação fica só neste aparelho e desaparece ao sair do exercício. A aplicação não controla este processamento. Se preferires não usar o microfone, podes responder por escrito.')
     );
+    if (Speech.supportsVoice || Speech.canRecord) extras.appendChild(micTest(lang));
     if (Speech.supportsVoice || Speech.canRecord) extras.appendChild(privacy);
+  }
+
+  // Teste do microfone, passo a passo, para descobrir onde a voz se perde:
+  // 1) o browser recebe som do microfone? 2) o reconhecimento de voz ouve e devolve texto?
+  function micTest(lang) {
+    const box = el('details', 'mic-test');
+    box.appendChild(el('summary', '', 'O microfone não funciona? Fazer um teste'));
+    const go = el('button', 'btn', '▶ Começar o teste');
+    go.dataset.keep = '';
+    const meter = el('div', 'mic-meter');
+    const bar = el('span', '');
+    meter.appendChild(bar);
+    const log = el('ol', 'mic-log');
+    const verdict = el('p', 'mic-verdict', '');
+    box.append(el('p', 'muted small', 'Diz "Good morning" duas vezes: primeiro para medir o som, depois para o reconhecimento.'), go, meter, log, verdict);
+    const line = (t) => log.appendChild(el('li', '', t));
+
+    go.onclick = async () => {
+      go.disabled = true;
+      log.innerHTML = '';
+      verdict.textContent = '';
+      meter.style.display = 'block';
+      line('Passo 1: fala agora (3 segundos)...');
+      let max = 0;
+      try {
+        max = await Speech.measureMic(3000, (v) => (bar.style.width = Math.min(100, Math.round(v * 250)) + '%'));
+      } catch (err) {
+        line('O browser não deixou usar o microfone (' + (err.name || err.message) + ').');
+        verdict.textContent = voiceErrorText(err.name || 'not-allowed');
+        go.disabled = false;
+        return;
+      }
+      bar.style.width = '0';
+      const somOk = max > 0.04;
+      line(somOk ? '✓ O browser recebe som do microfone.' : '✗ O browser não recebeu som (volume ' + Math.round(max * 100) + '%).');
+      if (!Speech.supportsVoice) {
+        verdict.textContent = 'Este browser não tem reconhecimento de voz. Usa o Chrome.';
+        go.disabled = false;
+        return;
+      }
+      line('Passo 2: fala outra vez...');
+      const names = {
+        start: 'reconhecimento ligado',
+        audio: 'microfone aberto pelo reconhecimento',
+        sound: 'som detetado',
+        speech: 'fala detetada',
+        end: 'reconhecimento terminou',
+      };
+      try {
+        const text = await Speech.listen(lang, {
+          onEvent: (name, detail) => {
+            if (name === 'result') return;
+            line(name === 'error' ? 'erro: ' + detail : '• ' + names[name]);
+          },
+        });
+        line('✓ Texto reconhecido: "' + text + '"');
+        verdict.textContent = 'Está tudo a funcionar. Podes usar o botão Falar.';
+      } catch (err) {
+        const c = err.message;
+        if (somOk && (c === 'no-audio' || c === 'no-sound') && Speech.isAndroid)
+          verdict.textContent =
+            'O Chrome ouve o microfone, mas o serviço de voz do Android não. Abre Definições › Aplicações › Google › Permissões › Microfone › Permitir. Se a app Google estiver desativada, ativa-a e atualiza-a na Play Store.';
+        else verdict.textContent = voiceErrorText(c);
+      }
+      go.disabled = false;
+    };
+    return box;
   }
 
   return { render, voiceErrorText };

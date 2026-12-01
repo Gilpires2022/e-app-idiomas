@@ -709,3 +709,10 @@ h2.unit {
 .compare p { margin: 0; }
 .compare-row { display: flex; flex-wrap: wrap; gap: var(--s2); }
 .compare .btn.recording { border-color: var(--red); color: var(--red); }
+.mic-test { margin-top: var(--s4); font-size: 0.95rem; }
+.mic-test summary { cursor: pointer; min-height: 48px; box-sizing: border-box; }
+.mic-meter { display: none; height: 10px; border-radius: 5px; background: var(--line); overflow: hidden; margin: var(--s2) 0; }
+.mic-meter span { display: block; height: 100%; width: 0; background: var(--olive); transition: width 0.06s linear; }
+.mic-log { margin: var(--s2) 0; padding-left: 1.2em; color: var(--muted); }
+.mic-verdict { font-weight: 600; }
+.mic-verdict:empty { display: none; }
